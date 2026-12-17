@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v4 -->
+<!-- версия v5 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#A8A3AA">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="icon-192.png?v=4">
+<link rel="icon" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="icon-192.png?v=5">
 <style>
 :root{
   --bg:#A8A3AA; --card:#E4CDD3; --ink:#81392B; --mut:rgba(129,57,43,.78); --line:#FA9FBE;
@@ -63,11 +63,12 @@ nav#nav button.on{color:var(--acc);font-weight:700;opacity:1}
 .trow button{border:1px solid var(--line);background:var(--grey);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--card);padding:9px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
+#editText{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--grey);color:var(--ink);font:inherit;padding:10px;outline:0;resize:vertical}
 </style>
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=4" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=5" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
   <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
 </header>
 
@@ -126,6 +127,17 @@ nav#nav button.on{color:var(--acc);font-weight:700;opacity:1}
   </div>
 </div>
 
+<div id="sheetEdit" class="sheet">
+  <div class="box">
+    <h3>Изменить запись</h3>
+    <textarea id="editText" rows="4"></textarea>
+    <div class="toolrow" style="margin-top:10px">
+      <button id="editSave">Сохранить</button>
+      <button id="editCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -179,7 +191,7 @@ function cardHTML(i){
   var src = i.src==='chat' ? 'из чата' : (i.src==='voice' ? 'голосом' : 'написала');
   var h='<div class="card" data-id="'+esc(i.id)+'">';
   h+='<button class="delx" data-del="'+esc(i.id)+'" aria-label="Удалить">✕</button>';
-  h+='<div class="ctext">'+esc(i.text)+'</div>';
+  h+='<div class="ctext" data-edit="'+esc(i.id)+'">'+esc(i.text)+'</div>';
   h+='<div class="cmeta">'+dm(i.created)+' · '+src+'</div>';
   h+='<div class="krow">';
   ['delo','ideya','mysl','proekt'].forEach(function(k){
@@ -242,6 +254,27 @@ function kill(id){
   save(); render(); renderTrash();
 }
 
+var editId=null;
+function findItem(id){
+  for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];
+  return null;
+}
+function openEdit(id){
+  var it=findItem(id); if(!it) return;
+  editId=id;
+  document.getElementById('editText').value=it.text;
+  document.getElementById('sheetEdit').classList.add('open');
+  setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
+}
+function saveEdit(){
+  var t=document.getElementById('editText').value.trim();
+  if(!t){ toast('Текст пустой'); return; }
+  var it=findItem(editId);
+  if(it){ it.text=t; it.upd=Date.now(); save(); render(); }
+  document.getElementById('sheetEdit').classList.remove('open');
+  toast('Сохранено');
+}
+
 function renderTrash(){
   var arr=S.items.filter(function(i){ return i.del; });
   var el=document.getElementById('trashList');
@@ -295,7 +328,7 @@ function startVoice(){
       got=t; document.getElementById('inText').value=t;
     };
     r.onerror=function(){ toast('Не расслышал — попробуй ещё'); };
-    r.onend=function(){ if(got.trim()){ addItem(got,'','voice'); document.getElementById('inText').value=''; toast('Записано'); } };
+    r.onend=function(){ if(got.trim()){ addItem(got,'','voice'); document.getElementById('inText').value=''; toast('Записано. Нажми на текст, чтобы поправить'); } };
     r.start(); toast('Говори...');
   }catch(e){ toast('Голос не запустился'); }
 }
@@ -341,6 +374,9 @@ document.getElementById('copyDofa').addEventListener('click', copyDofa);
 document.getElementById('trashBtn').addEventListener('click', function(){
   renderTrash(); document.getElementById('sheetTrash').classList.add('open');
 });
+document.getElementById('editSave').addEventListener('click', saveEdit);
+document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
+document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit') e.target.classList.remove('open'); });
 document.getElementById('trashClose').addEventListener('click', function(){
   document.getElementById('sheetTrash').classList.remove('open');
 });
@@ -355,6 +391,8 @@ document.getElementById('nav').addEventListener('click', function(e){
 document.getElementById('main').addEventListener('click', function(e){
   var d=e.target.closest('[data-dl]');
   if(d){ dlKind(d.getAttribute('data-dl')); return; }
+  var ed=e.target.closest('[data-edit]');
+  if(ed){ openEdit(ed.getAttribute('data-edit')); return; }
   var k=e.target.closest('[data-k]');
   if(k){ setKind(k.getAttribute('data-id'), k.getAttribute('data-k')); return; }
   var x=e.target.closest('[data-del]');
