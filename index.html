@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v7 -->
+<!-- версия v8 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#E4CDD3">
 <link rel="manifest" href="manifest.json">
@@ -465,6 +465,29 @@ document.getElementById('trashList').addEventListener('click', function(e){
 });
 // корзина-шторка: кнопки удаления внутри #trashList
 
+/* напоминание в 22:00 — звук свиньи */
+var pigAud=null;
+function playPig(){
+  try{
+    if(!pigAud){pigAud=new Audio('sound2.mp3');pigAud.preload='auto';}
+    try{pigAud.pause();}catch(e){}
+    pigAud.currentTime=0;
+    var pr=pigAud.play();
+    if(pr&&pr.catch)pr.catch(function(){});
+  }catch(e){}
+}
+function pigRemind(){
+  try{
+    var now=new Date();
+    if(now.getHours()!==22||now.getMinutes()>4)return;
+    var k=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+    if(S.pigRemind===k)return;
+    S.pigRemind=k;save();
+    playPig();
+    toast('22:00 — пора разобрать Свалку');
+  }catch(e){}
+}
+setInterval(pigRemind,1000);
 setTab('svalka');
 pullInbox();
 window.addEventListener('online', pullInbox);
