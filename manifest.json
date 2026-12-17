@@ -7,8 +7,8 @@
  "display_override": [
   "standalone"
  ],
- "background_color": "#8AD2CE",
- "theme_color": "#8AD2CE",
+ "background_color": "#F2C4D0",
+ "theme_color": "#F2C4D0",
  "icons": [
   {
    "src": "icon-192.png?v=7",
