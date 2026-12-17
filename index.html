@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v6 -->
+<!-- версия v7 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#E4CDD3">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=6">
-<link rel="apple-touch-icon" href="icon-192.png?v=6">
+<link rel="icon" href="icon-192.png?v=7">
+<link rel="apple-touch-icon" href="icon-192.png?v=7">
 <style>
 :root{
   --bg:#E4CDD3; --card:#fff; --ink:#81392B; --mut:rgba(129,57,43,.72); --line:#FA9FBE;
@@ -64,11 +64,22 @@ nav#nav button.on{color:var(--acc);font-weight:700;opacity:1}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:9px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 #editText{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--grey);color:var(--ink);font:inherit;padding:10px;outline:0;resize:vertical}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--grey);border-radius:999px;padding:5px 9px;font:inherit;font-size:11px;color:var(--ink);cursor:pointer}
+.chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.dlrow{display:flex;gap:8px;align-items:center}
+#editDeadline{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;padding:8px;outline:0}
+#editNoDate{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
+.cmeta .sph{color:var(--ink)}
+.cmeta .dl{color:var(--acc);font-weight:700}
+.cmeta .dl.past{color:var(--ink);text-decoration:underline}
+.cmeta .nod{opacity:.65}
 </style>
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=6" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
   <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
 </header>
 
@@ -131,6 +142,13 @@ nav#nav button.on{color:var(--acc);font-weight:700;opacity:1}
   <div class="box">
     <h3>Изменить запись</h3>
     <textarea id="editText" rows="4"></textarea>
+    <div class="lbl">Сфера</div>
+    <div id="editSpheres" class="chips"></div>
+    <div class="lbl">Дедлайн</div>
+    <div class="dlrow">
+      <input type="date" id="editDeadline">
+      <button id="editNoDate" type="button">Без даты</button>
+    </div>
     <div class="toolrow" style="margin-top:10px">
       <button id="editSave">Сохранить</button>
       <button id="editCancel">Отмена</button>
@@ -180,6 +198,25 @@ function addItem(text, kind, src){
   save(); render(); return true;
 }
 
+var SPHERES=['Порядок','Финансы','Карьера','Саморазвитие','Здоровье','Радость','Отношения','Имущество'];
+function todayISO(){
+  var d=new Date(), p=function(n){ return (n<10?'0':'')+n; };
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function dshort(s){
+  if(!s) return '';
+  var p=String(s).split('-'); if(p.length<3) return s;
+  var m=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'][parseInt(p[1],10)-1];
+  return parseInt(p[2],10)+' '+m;
+}
+function metaLine(i){
+  var out=[];
+  if(i.sphere) out.push('<span class="sph">'+esc(i.sphere)+'</span>');
+  if(i.deadline) out.push('<span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span>');
+  if(!out.length) out.push('<span class="nod">без сферы · без даты</span>');
+  return out.join(' · ');
+}
+
 function active(){ return S.items.filter(function(i){ return !i.del; }); }
 function byKind(k){
   var a=active();
@@ -188,11 +225,10 @@ function byKind(k){
 }
 
 function cardHTML(i){
-  var src = i.src==='chat' ? 'из чата' : (i.src==='voice' ? 'голосом' : 'написала');
   var h='<div class="card" data-id="'+esc(i.id)+'">';
   h+='<button class="delx" data-del="'+esc(i.id)+'" aria-label="Удалить">✕</button>';
   h+='<div class="ctext" data-edit="'+esc(i.id)+'">'+esc(i.text)+'</div>';
-  h+='<div class="cmeta">'+dm(i.created)+' · '+src+'</div>';
+  h+='<div class="cmeta">'+metaLine(i)+'</div>';
   h+='<div class="krow">';
   ['delo','ideya','mysl','proekt'].forEach(function(k){
     h+='<button data-k="'+k+'" data-id="'+esc(i.id)+'" class="'+k+(i.kind===k?' on':'')+'">'+KIND_NAME[k]+'</button>';
@@ -259,10 +295,20 @@ function findItem(id){
   for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];
   return null;
 }
+var editSphere='';
+function renderSphereChips(){
+  var el=document.getElementById('editSpheres');
+  el.innerHTML=SPHERES.map(function(s){
+    return '<button type="button" data-sphere="'+esc(s)+'" class="'+(editSphere===s?'on':'')+'">'+esc(s)+'</button>';
+  }).join('');
+}
 function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
+  editSphere=it.sphere||'';
   document.getElementById('editText').value=it.text;
+  document.getElementById('editDeadline').value=it.deadline||'';
+  renderSphereChips();
   document.getElementById('sheetEdit').classList.add('open');
   setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
 }
@@ -270,7 +316,13 @@ function saveEdit(){
   var t=document.getElementById('editText').value.trim();
   if(!t){ toast('Текст пустой'); return; }
   var it=findItem(editId);
-  if(it){ it.text=t; it.upd=Date.now(); save(); render(); }
+  if(it){
+    it.text=t;
+    it.sphere=editSphere||'';
+    it.deadline=document.getElementById('editDeadline').value||'';
+    it.upd=Date.now();
+    save(); render();
+  }
   document.getElementById('sheetEdit').classList.remove('open');
   toast('Сохранено');
 }
@@ -289,7 +341,10 @@ function renderTrash(){
 function dlKind(k){
   var arr=byKind(k);
   var title = k==='svalka' ? 'Свалка — не разобранное' : ('Свалка — '+KINDS[k]);
-  var body = arr.map(function(i){ return '- '+i.text; }).join('\n');
+  var body = arr.map(function(i){
+    var m=[]; if(i.sphere) m.push(i.sphere); if(i.deadline) m.push('до '+dshort(i.deadline));
+    return '- '+i.text+(m.length?(' ('+m.join(', ')+')'):'');
+  }).join('\n');
   var text = title+'\n'+new Date().toLocaleDateString('ru-RU')+'\n\n'+body+'\n';
   var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
   var a=document.createElement('a');
@@ -303,7 +358,7 @@ function dlKind(k){
 function copyDofa(){
   var arr=byKind('delo');
   if(!arr.length){ toast('Дел пока нет'); return; }
-  var text=arr.map(function(i){ return '- '+i.text; }).join('\n');
+  var text=arr.map(function(i){ return '- '+i.text+(i.sphere?(' @'+i.sphere):''); }).join('\n');
   function done(){ toast('Скопировано — вставь в DofaMin: Итоги → Вставить'); }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
@@ -375,6 +430,8 @@ document.getElementById('trashBtn').addEventListener('click', function(){
   renderTrash(); document.getElementById('sheetTrash').classList.add('open');
 });
 document.getElementById('editSave').addEventListener('click', saveEdit);
+document.getElementById('editSpheres').addEventListener('click', function(e){ var b=e.target.closest('[data-sphere]'); if(!b) return; var s=b.getAttribute('data-sphere'); editSphere=(editSphere===s)?'':s; renderSphereChips(); });
+document.getElementById('editNoDate').addEventListener('click', function(){ document.getElementById('editDeadline').value=''; });
 document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
 document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit') e.target.classList.remove('open'); });
 document.getElementById('trashClose').addEventListener('click', function(){
