@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<!-- версия v1 -->
+<title>Свалка — входящие мысли</title>
+<meta name="theme-color" content="#fff1f6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#fff1f6; --card:#fff; --ink:#2a1b22; --mut:#8a6c77; --line:#f3d7e2;
+  --acc:#ff4d8d; --acc-d:#d92f6e; --soft:#ffe3ee; --green:#2f8f5b; --amber:#c98a1e; --blue:#4a6fa5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.35}
+header.hero{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);padding:10px 14px;box-shadow:0 2px 10px rgba(42,27,34,.06);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand b{display:block;font-size:18px;letter-spacing:.2px}
+.brand span{display:block;font-size:11px;color:var(--mut)}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;width:40px;height:40px;font-size:18px;cursor:pointer}
+main{padding:10px 12px 86px;max-width:640px;margin:0 auto}
+.tab{display:block}
+.tab[hidden]{display:none}
+.composer{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
+.composer textarea{flex:1;border:0;outline:0;resize:none;font:inherit;color:var(--ink);background:transparent;min-height:44px;max-height:140px}
+.crow{display:flex;flex-direction:column;gap:6px}
+.sq{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+.sq.add{background:var(--acc);border-color:var(--acc);color:#fff;font-size:26px;line-height:1}
+.listhead{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.link{border:0;background:none;color:var(--acc-d);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:4px}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;position:relative}
+.card .ctext{white-space:pre-wrap;word-break:break-word;padding-right:22px}
+.card .cmeta{font-size:11px;color:var(--mut);margin-top:4px}
+.krow{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.krow button{flex:1 1 auto;min-width:58px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 6px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
+.krow button.on{color:#fff;border-color:transparent}
+.krow button.on.delo{background:var(--green)}
+.krow button.on.ideya{background:var(--amber)}
+.krow button.on.mysl{background:var(--blue)}
+.krow button.on.proekt{background:var(--acc)}
+.delx{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:8px;border:0;background:transparent;color:var(--mut);font-size:14px;cursor:pointer}
+.empty{color:var(--mut);text-align:center;padding:26px 10px;font-size:13px}
+.toolrow{display:flex;gap:8px;margin:0 0 8px}
+.toolrow button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+nav#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:30}
+nav#nav button{flex:1;border:0;background:none;font:inherit;font-size:10px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer}
+nav#nav button span{font-size:17px;line-height:1}
+nav#nav button.on{color:var(--acc-d);font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(42,27,34,.35);display:none;align-items:flex-end;z-index:50}
+.sheet.open{display:flex}
+.sheet .box{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-size:16px}
+.trow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow .tt{flex:1;font-size:13px;word-break:break-word}
+.trow button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(10px);background:#2a1b22;color:#fff;padding:9px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body data-tab="svalka">
+<header class="hero">
+  <div class="brand"><img src="icon-192.png" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
+  <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
+</header>
+
+<main id="main">
+  <section id="tab-svalka" class="tab">
+    <div class="composer">
+      <textarea id="inText" rows="2" placeholder="Скинь мысль, дело, идею..."></textarea>
+      <div class="crow">
+        <button id="voiceBtn" class="sq" aria-label="Голосом">🎤</button>
+        <button id="addBtn" class="sq add" aria-label="Добавить">+</button>
+      </div>
+    </div>
+    <div class="listhead"><span id="svalkaCount">Не разобрано</span><button class="link" data-dl="svalka">Скачать</button></div>
+    <div id="list-svalka" class="list"></div>
+  </section>
+
+  <section id="tab-delo" class="tab" hidden>
+    <div class="toolrow">
+      <button id="copyDofa">Скопировать для DofaMin</button>
+      <button data-dl="delo">Скачать</button>
+    </div>
+    <div id="list-delo" class="list"></div>
+  </section>
+
+  <section id="tab-ideya" class="tab" hidden>
+    <div class="toolrow"><button data-dl="ideya">Скачать идеи</button></div>
+    <div id="list-ideya" class="list"></div>
+  </section>
+
+  <section id="tab-mysl" class="tab" hidden>
+    <div class="toolrow"><button data-dl="mysl">Скачать мысли</button></div>
+    <div id="list-mysl" class="list"></div>
+  </section>
+
+  <section id="tab-proekt" class="tab" hidden>
+    <div class="toolrow"><button data-dl="proekt">Скачать проекты</button></div>
+    <div id="list-proekt" class="list"></div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="svalka" class="on"><span>📥</span>Свалка</button>
+  <button data-tab="delo"><span>✅</span>Дела</button>
+  <button data-tab="ideya"><span>💡</span>Идеи</button>
+  <button data-tab="mysl"><span>💭</span>Мысли</button>
+  <button data-tab="proekt"><span>🗂</span>Проекты</button>
+</nav>
+
+<div id="sheetTrash" class="sheet">
+  <div class="box">
+    <h3>Корзина</h3>
+    <div id="trashList"></div>
+    <div class="toolrow" style="margin-top:10px">
+      <button id="trashClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+var LS='svalka_v1';
+var KINDS={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект'};
+var KIND_NAME={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект'};
+var tab='svalka';
+var S=load();
+
+function load(){
+  var s=null;
+  try{ s=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){}
+  if(!s||typeof s!=='object') s={v:1,items:[],seen:{}};
+  if(!Array.isArray(s.items)) s.items=[];
+  if(!s.seen||typeof s.seen!=='object') s.seen={};
+  return s;
+}
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(S)); }
+  catch(e){ toast('Не сохранилось: память занята'); }
+}
+function uid(){ return 'm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function dm(ts){
+  var d=new Date(ts), m=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'][d.getMonth()];
+  return d.getDate()+' '+m;
+}
+function toast(t){
+  var el=document.getElementById('toast');
+  el.textContent=t; el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(function(){ el.classList.remove('on'); },2200);
+}
+
+function addItem(text, kind, src){
+  text=(text||'').trim();
+  if(!text) return false;
+  S.items.unshift({id:uid(), text:text, kind:kind||'', created:Date.now(), upd:Date.now(), src:src||'app', del:0});
+  save(); render(); return true;
+}
+
+function active(){ return S.items.filter(function(i){ return !i.del; }); }
+function byKind(k){
+  var a=active();
+  if(k==='svalka') return a.filter(function(i){ return !i.kind; });
+  return a.filter(function(i){ return i.kind===k; });
+}
+
+function cardHTML(i){
+  var src = i.src==='chat' ? 'из чата' : (i.src==='voice' ? 'голосом' : 'написала');
+  var h='<div class="card" data-id="'+esc(i.id)+'">';
+  h+='<button class="delx" data-del="'+esc(i.id)+'" aria-label="Удалить">✕</button>';
+  h+='<div class="ctext">'+esc(i.text)+'</div>';
+  h+='<div class="cmeta">'+dm(i.created)+' · '+src+'</div>';
+  h+='<div class="krow">';
+  ['delo','ideya','mysl','proekt'].forEach(function(k){
+    h+='<button data-k="'+k+'" data-id="'+esc(i.id)+'" class="'+k+(i.kind===k?' on':'')+'">'+KIND_NAME[k]+'</button>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+function renderList(kind, elId, emptyText){
+  var arr=byKind(kind), el=document.getElementById(elId);
+  if(!el) return;
+  if(!arr.length){ el.innerHTML='<div class="empty">'+emptyText+'</div>'; return; }
+  el.innerHTML=arr.map(cardHTML).join('');
+}
+
+function render(){
+  renderList('svalka','list-svalka','Пока пусто. Скинь первую мысль.');
+  renderList('delo','list-delo','Дел пока нет.');
+  renderList('ideya','list-ideya','Идей пока нет.');
+  renderList('mysl','list-mysl','Мыслей пока нет.');
+  renderList('proekt','list-proekt','Проектов пока нет.');
+  var n=byKind('svalka').length;
+  document.getElementById('svalkaCount').textContent='Не разобрано: '+n;
+  document.querySelectorAll('nav#nav button').forEach(function(b){
+    b.classList.toggle('on', b.getAttribute('data-tab')===tab);
+  });
+  document.body.setAttribute('data-tab', tab);
+  document.querySelectorAll('.tab').forEach(function(s){ s.hidden = (s.id !== 'tab-'+tab); });
+}
+
+function setTab(t){
+  tab=t; render();
+  window.scrollTo(0,0);
+}
+
+function setKind(id,k){
+  for(var i=0;i<S.items.length;i++){
+    if(S.items[i].id===id){ 
+      S.items[i].kind = (S.items[i].kind===k) ? '' : k;
+      S.items[i].upd=Date.now();
+      save(); render();
+      toast(S.items[i].kind ? ('→ '+KIND_NAME[k]) : 'Вернула в Свалку');
+      return;
+    }
+  }
+}
+
+function toTrash(id){
+  for(var i=0;i<S.items.length;i++){
+    if(S.items[i].id===id){ S.items[i].del=Date.now(); save(); render(); toast('В корзину'); return; }
+  }
+}
+
+function undel(id){
+  for(var i=0;i<S.items.length;i++) if(S.items[i].id===id){ S.items[i].del=0; save(); render(); renderTrash(); return; }
+}
+function kill(id){
+  S.items=S.items.filter(function(i){ return i.id!==id; });
+  save(); render(); renderTrash();
+}
+
+function renderTrash(){
+  var arr=S.items.filter(function(i){ return i.del; });
+  var el=document.getElementById('trashList');
+  if(!arr.length){ el.innerHTML='<div class="empty">Корзина пуста</div>'; return; }
+  el.innerHTML=arr.map(function(i){
+    return '<div class="trow"><div class="tt">'+esc(i.text)+'</div>'+
+      '<button data-undel="'+esc(i.id)+'">Вернуть</button>'+
+      '<button data-kill="'+esc(i.id)+'">Удалить</button></div>';
+  }).join('');
+}
+
+function dlKind(k){
+  var arr=byKind(k);
+  var title = k==='svalka' ? 'Свалка — не разобранное' : ('Свалка — '+KINDS[k]);
+  var body = arr.map(function(i){ return '- '+i.text; }).join('\n');
+  var text = title+'\n'+new Date().toLocaleDateString('ru-RU')+'\n\n'+body+'\n';
+  var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(k==='svalka'?'svalka':KINDS[k].toLowerCase())+'-'+new Date().toISOString().slice(0,10)+'.txt';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Файл скачан');
+}
+
+function copyDofa(){
+  var arr=byKind('delo');
+  if(!arr.length){ toast('Дел пока нет'); return; }
+  var text=arr.map(function(i){ return '- '+i.text; }).join('\n');
+  function done(){ toast('Скопировано — вставь в DofaMin: Итоги → Вставить'); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
+  } else { fallback(text, done); }
+}
+function fallback(text, done){
+  var ta=document.createElement('textarea');
+  ta.value=text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ toast('Не скопировалось'); }
+  ta.remove();
+}
+
+function startVoice(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('Голос тут не работает — скажи голосом в Telegram-боте'); return; }
+  try{
+    var r=new SR(); r.lang='ru-RU'; r.interimResults=true; r.continuous=false;
+    var got='';
+    r.onresult=function(ev){
+      var t='';
+      for(var i=0;i<ev.results.length;i++) t+=ev.results[i][0].transcript;
+      got=t; document.getElementById('inText').value=t;
+    };
+    r.onerror=function(){ toast('Не расслышал — попробуй ещё'); };
+    r.onend=function(){ if(got.trim()){ addItem(got,'','voice'); document.getElementById('inText').value=''; toast('Записано'); } };
+    r.start(); toast('Говори...');
+  }catch(e){ toast('Голос не запустился'); }
+}
+
+async function pullInbox(){
+  try{
+    var ctl=new AbortController();
+    var t=setTimeout(function(){ ctl.abort(); }, 4000);
+    var r=await fetch('inbox.json?cb='+Date.now(),{cache:'no-store',signal:ctl.signal});
+    clearTimeout(t);
+    if(!r.ok) return;
+    var j=await r.json();
+    var arr=(j&&j.items)||[];
+    var n=0;
+    for(var i=0;i<arr.length;i++){
+      var it=arr[i]; if(!it||!it.text) continue;
+      var id=it.id||('c-'+i);
+      var upd=String(it.upd||'');
+      if(S.seen[id]===upd) continue;
+      var idx=-1;
+      for(var q=0;q<S.items.length;q++) if(S.items[q].id===id){ idx=q; break; }
+      if(idx>=0){
+        S.items[idx].text=it.text;
+        if(it.kind!=null) S.items[idx].kind=it.kind||'';
+        S.items[idx].upd=upd;
+      } else {
+        S.items.unshift({id:id, text:it.text, kind:it.kind||'', created:it.created?Date.parse(it.created)||Date.now():Date.now(), upd:upd, src:'chat', del:0});
+        n++;
+      }
+      S.seen[id]=upd;
+    }
+    if(n){ save(); render(); toast('Из чата добавлено: '+n); }
+    save();
+  }catch(e){}
+}
+
+document.getElementById('addBtn').addEventListener('click', function(){
+  var el=document.getElementById('inText');
+  if(addItem(el.value,'','app')){ el.value=''; el.focus(); }
+});
+document.getElementById('voiceBtn').addEventListener('click', startVoice);
+document.getElementById('copyDofa').addEventListener('click', copyDofa);
+document.getElementById('trashBtn').addEventListener('click', function(){
+  renderTrash(); document.getElementById('sheetTrash').classList.add('open');
+});
+document.getElementById('trashClose').addEventListener('click', function(){
+  document.getElementById('sheetTrash').classList.remove('open');
+});
+document.getElementById('sheetTrash').addEventListener('click', function(e){
+  if(e.target.id==='sheetTrash') e.target.classList.remove('open');
+});
+
+document.getElementById('nav').addEventListener('click', function(e){
+  var b=e.target.closest('button[data-tab]');
+  if(b) setTab(b.getAttribute('data-tab'));
+});
+document.getElementById('main').addEventListener('click', function(e){
+  var d=e.target.closest('[data-dl]');
+  if(d){ dlKind(d.getAttribute('data-dl')); return; }
+  var k=e.target.closest('[data-k]');
+  if(k){ setKind(k.getAttribute('data-id'), k.getAttribute('data-k')); return; }
+  var x=e.target.closest('[data-del]');
+  if(x){ toTrash(x.getAttribute('data-del')); return; }
+});
+document.getElementById('trashList').addEventListener('click', function(e){
+  var u=e.target.closest('[data-undel]');
+  if(u){ undel(u.getAttribute('data-undel')); return; }
+  var k=e.target.closest('[data-kill]');
+  if(k){
+    if(confirm('Удалить навсегда?')) kill(k.getAttribute('data-kill'));
+  }
+});
+// корзина-шторка: кнопки удаления внутри #trashList
+
+setTab('svalka');
+pullInbox();
+window.addEventListener('online', pullInbox);
+setInterval(pullInbox, 60000);
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
