@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v21 -->
+<!-- версия v22 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -143,7 +143,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
   </section>
 
   <section id="tab-kogda" class="tab" hidden>
-    <div class="toolrow"><button data-dl="kogda">Скачать «Когда-нибудь»</button></div>
+    <div class="toolrow"><button data-dl="kogda">Скачать «Потом»</button></div>
     <div id="list-kogda" class="list"></div>
   </section>
 </main>
@@ -154,7 +154,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
   <button data-tab="ideya"><span>💡</span>Идеи</button>
   <button data-tab="mysl"><span>💭</span>Мысли</button>
   <button data-tab="proekt"><span>🗂</span>Проекты</button>
-  <button data-tab="kogda"><span>🕰</span>Когда-нибудь</button>
+  <button data-tab="kogda"><span>🕰</span>Потом</button>
 </nav>
 
 <div id="sheetTrash" class="sheet">
@@ -215,8 +215,8 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 <script>
 (function(){
 var LS='svalka_v1';
-var KINDS={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Когда-нибудь'};
-var KIND_NAME={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Когда-нибудь'};
+var KINDS={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Потом'};
+var KIND_NAME={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Потом'};
 var tab='svalka';
 var S=load();
 
@@ -511,7 +511,7 @@ function renderWiz(){
   else if(s==='q-later'){ q='В какую сферу и группу?';
     h='<div class="chips">'+SPHERES.map(function(c){ return '<button type="button" data-wsp="'+esc(c)+'" class="'+(WIZ.sphere===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
       '<input id="wizSub" class="winput" placeholder="группа или подгруппа: например, Авто" value="'+esc(WIZ.sub||'')+'">'+
-      wbtn('→ В «Когда-нибудь»','w-latergo',1); }
+      wbtn('→ В «Потом»','w-latergo',1); }
   else if(s==='q2'){ q='Один шаг или несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
   else if(s==='q2multi'){ q='Это проект';
     h='<div class="wnote">Несколько шагов — значит проект. Отправляю в группу «Проекты»; думать о деталях пока не надо.</div>'+wbtn('→ В Проекты','w-proj',1); }
@@ -539,7 +539,7 @@ function wizFinish(kind, opts){
   if(opts.sphere) it.sphere=opts.sphere;
   if(opts.sub) it.sub=opts.sub;
   save(); render();
-  var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Когда-нибудь'};
+  var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Потом'};
   wizClose();
   toast('→ '+names[kind]);
 }
