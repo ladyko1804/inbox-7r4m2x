@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v33 -->
+<!-- версия v35 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#81392B">
 <link rel="manifest" href="manifest.json">
@@ -103,19 +103,20 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .wrad.on .rd:after{content:'';position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;background:#6CB33F}
 .wrad .chev{margin-left:auto;flex:0 0 20px;text-align:right;font-size:12px;font-weight:800;color:var(--acc);line-height:1}
 .wsubs{display:flex;flex-direction:column;margin:-4px 0 8px;padding-left:30px;max-height:200px;overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}
+.wsubs.s2{padding-left:58px;max-height:160px}
+.wsubs.s2 .wrad{font-size:13.5px}
 .wsubs .wrad{padding:10px 2px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(232,144,169,.35)}
 .wrad.sub .rd{flex:0 0 18px;width:18px;height:18px}
 .wrad.sub.on .rd:after{left:3px;top:3px;width:8px;height:8px}
-.wrad.sub .rd.plus{display:flex;align-items:center;justify-content:center;border-style:dashed;border-color:var(--acc);color:var(--acc);font-size:14px;font-weight:800;line-height:1;background:#fff}
+.wrad.sub .rd.plus{display:flex;align-items:center;justify-content:center;border-style:solid;border-color:var(--acc);color:var(--acc);font-size:16px;font-weight:700;line-height:1;background:var(--soft)}
 .wrad.sub.plusrow{color:var(--acc)}
 .wmoney .wrad{border-bottom:1px solid rgba(232,144,169,.55)}
 .hintp{font-size:14px;line-height:1.5;color:var(--ink);font-weight:600;margin:0 0 10px}
-#editSub{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:9px;outline:0}
 </style>
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v33</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v35</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -190,10 +191,10 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
   <div class="box">
     <h3>Изменить запись</h3>
     <textarea id="editText" rows="4"></textarea>
-    <div class="lbl">Сфера</div>
-    <div id="editSpheres" class="wrads"></div>
-    <div class="lbl">Группа / подгруппа</div>
-    <input id="editSub" placeholder="например, Авто">
+    <div class="lbl">Что это</div>
+    <div id="editKinds"></div>
+    <div class="lbl">Сфера, группа, подгруппа</div>
+    <div id="editSpheres"></div>
     <div class="lbl">Дедлайн</div>
     <div class="dlrow">
       <input type="date" id="editDeadline">
@@ -294,14 +295,94 @@ function metaLine(i){
   return '<span class="mleft">'+txt+'</span>'+dl;
 }
 
-function subList(sphere){
-  var out=[], i, g=(S.groups&&S.groups[sphere])||[];
-  for(i=0;i<g.length;i++) if(out.indexOf(g[i])<0) out.push(g[i]);
-  for(i=0;i<S.items.length;i++){
-    var it=S.items[i];
-    if(it.sphere===sphere && it.sub && out.indexOf(it.sub)<0) out.push(it.sub);
+/* --- общий выбор сферы/группы/подгруппы (визард и шторка правки) --- */
+function subSplit(v){ var p=String(v||'').split(' · '); return {g:(p[0]||'').trim(), s:p.slice(1).join(' · ').trim()}; }
+function sectList(sphere){
+  var map={}, out=[], i;
+  function add(g, sg){
+    g=String(g||'').trim(); sg=String(sg||'').trim();
+    if(!g) return;
+    if(!map[g]){ map[g]={g:g, subs:[]}; out.push(map[g]); }
+    if(sg && map[g].subs.indexOf(sg)<0) map[g].subs.push(sg);
   }
+  var gl=(S.groups&&S.groups[sphere])||[];
+  for(i=0;i<gl.length;i++){ var p=String(gl[i]).split(' · '); add(p[0], p[1]||''); }
+  for(i=0;i<S.items.length;i++){ var it=S.items[i]; if(it.sphere===sphere && it.sub){ var q=String(it.sub).split(' · '); add(q[0], q[1]||''); } }
   return out;
+}
+function pickHTML(st){
+  var cur=subSplit(st.sub||'');
+  var rows='';
+  if(st.listOpen){
+    rows=SPHERES.map(function(c){
+      return '<button type="button" class="wrad'+(st.sphere===c?' on':'')+'" data-psp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+(st.sphere===c?'<span class="chev">▾</span>':'')+'</button>';
+    }).join('');
+  } else if(st.sphere){
+    rows='<button type="button" class="wrad on" data-psp="'+esc(st.sphere)+'"><span class="rd"></span>'+esc(st.sphere)+'<span class="chev">▸</span></button>';
+  }
+  var blocks='';
+  if(!st.listOpen && st.sphere){
+    var secs=sectList(st.sphere), i;
+    blocks+='<div class="wsubs">'+secs.map(function(o){
+        return '<button type="button" class="wrad sub'+(cur.g===o.g?' on':'')+'" data-psub="'+esc(o.g)+'"><span class="rd"></span>'+esc(o.g)+'</button>';
+      }).join('')+
+      (st.adding==='g'
+        ? '<div class="dlrow" style="margin:8px 0"><input class="winput picknew" placeholder="название группы" style="margin-bottom:0"><button type="button" class="wbtn" data-psubsave="g" style="flex:0 0 74px;padding:8px 6px;font-size:13px">ОК</button></div>'
+        : '<button type="button" class="wrad sub plusrow" data-psubadd="g"><span class="rd plus">+</span>добавить группу</button>')+
+      '</div>';
+    if(cur.g){
+      var grp=null; for(i=0;i<secs.length;i++) if(secs[i].g===cur.g) grp=secs[i];
+      var sg=(grp&&grp.subs)||[];
+      blocks+='<div class="wsubs s2">'+sg.map(function(c){
+          return '<button type="button" class="wrad sub'+(cur.s===c?' on':'')+'" data-psg="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>';
+        }).join('')+
+        (st.adding==='s'
+          ? '<div class="dlrow" style="margin:8px 0"><input class="winput picknew" placeholder="название подгруппы" style="margin-bottom:0"><button type="button" class="wbtn" data-psubsave="s" style="flex:0 0 74px;padding:8px 6px;font-size:13px">ОК</button></div>'
+          : '<button type="button" class="wrad sub plusrow" data-psubadd="s"><span class="rd plus">+</span>добавить подгруппу</button>')+
+        '</div>';
+    }
+  }
+  return '<div class="wrads">'+rows+'</div>'+blocks;
+}
+function pickClick(st, e, rerender){
+  var el;
+  if((el=e.target.closest('[data-psp]'))){
+    var sv=el.getAttribute('data-psp');
+    if(st.listOpen){ if(st.sphere!==sv){ st.sub=''; st.adding=false; st.sphere=sv; } st.listOpen=false; }
+    else { st.listOpen=true; }
+    rerender(); return true;
+  }
+  if((el=e.target.closest('[data-psub]'))){
+    var v=el.getAttribute('data-psub'), cur=subSplit(st.sub||'');
+    st.sub=(cur.g===v)?'':v; st.adding=false; rerender(); return true;
+  }
+  if((el=e.target.closest('[data-psg]'))){
+    var w=el.getAttribute('data-psg'), c2=subSplit(st.sub||'');
+    if(!c2.g) return true;
+    st.sub=(c2.s===w)?c2.g:(c2.g+' · '+w); st.adding=false; rerender(); return true;
+  }
+  if((el=e.target.closest('[data-psubadd]'))){
+    var kd0=el.getAttribute('data-psubadd');
+    if(kd0==='s' && !subSplit(st.sub||'').g) return true;
+    st.adding=kd0; rerender();
+    var i0=document.querySelector('.picknew'); if(i0) try{ i0.focus(); }catch(_){}
+    return true;
+  }
+  if((el=e.target.closest('[data-psubsave]'))){
+    var kd=el.getAttribute('data-psubsave');
+    var inp=document.querySelector('.picknew'), nv=inp?(inp.value||'').trim():'';
+    st.adding=false;
+    if(nv && st.sphere){
+      var g0=subSplit(st.sub||'').g;
+      if(kd==='s' && !g0){ rerender(); return true; }
+      var full=(kd==='s') ? (g0+' · '+nv) : nv;
+      if(!S.groups[st.sphere]) S.groups[st.sphere]=[];
+      if(S.groups[st.sphere].indexOf(full)<0) S.groups[st.sphere].push(full);
+      st.sub=full; save();
+    }
+    rerender(); return true;
+  }
+  return false;
 }
 function active(){ return S.items.filter(function(i){ return !i.del; }); }
 function byKind(k){
@@ -378,38 +459,40 @@ function findItem(id){
   for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];
   return null;
 }
-var editSphere='';
-function renderSphereChips(){
-  var el=document.getElementById('editSpheres');
-  el.innerHTML=SPHERES.map(function(s){
-    return '<button type="button" data-sphere="'+esc(s)+'" class="wrad'+(editSphere===s?' on':'')+'"><span class="rd"></span>'+esc(s)+'</button>';
-  }).join('');
+var EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:''};
+var EDIT_KINDS=['delo','ideya','mysl','proekt','kogda'];
+function renderEditPick(){ document.getElementById('editSpheres').innerHTML=pickHTML(EDIT)+(EDIT.sphere?'':'<div class="wnote">Выбери сферу — покажу её группы.</div>'); }
+function renderEditKinds(){
+  document.getElementById('editKinds').innerHTML='<div class="wrads">'+EDIT_KINDS.map(function(k){
+    return '<button type="button" class="wrad'+(EDIT.kind===k?' on':'')+'" data-ekind="'+k+'"><span class="rd"></span>'+KIND_NAME[k]+'</button>';
+  }).join('')+'</div>';
 }
 function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
-  editSphere=it.sphere||'';
-  document.getElementById('editSub').value=it.sub||'';
+  EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||''};
   document.getElementById('editText').value=it.text;
   document.getElementById('editDeadline').value=it.deadline||'';
-  renderSphereChips();
+  renderEditKinds(); renderEditPick();
   document.getElementById('sheetEdit').classList.add('open');
   setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
 }
 function saveEdit(){
   var t=document.getElementById('editText').value.trim();
   if(!t){ toast('Текст пустой'); return; }
-  var it=findItem(editId);
+  var it=findItem(editId), wasKind=it?it.kind:'';
   if(it){
     it.text=t;
-    it.sphere=editSphere||'';
-    it.sub=(document.getElementById('editSub').value||'').trim();
+    it.sphere=EDIT.sphere||'';
+    it.sub=EDIT.sub||'';
+    it.kind=EDIT.kind||'';
     it.deadline=document.getElementById('editDeadline').value||'';
     it.upd=Date.now();
     save(); render();
   }
   document.getElementById('sheetEdit').classList.remove('open');
-  toast('Сохранено');
+  if(it && it.kind!==wasKind && it.kind) toast('→ '+({delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Потом'})[it.kind]);
+  else toast('Сохранено');
 }
 
 function renderTrash(){
@@ -539,25 +622,7 @@ function renderWiz(){
     h=wbtn('Выбросить','w-trash')+wbtn('Когда-нибудь / возможно','w-later')+wbtn('Справка','w-ref');
     if(it.kind==='ideya'||it.kind==='mysl'||it.kind==='proekt') h+=wbtn('Оставить: '+KIND_NAME[it.kind],'w-keep'); }
   else if(s==='q-later'){ q='В какую сферу и группу это положить?';
-    var rows='';
-    if(WIZ.listOpen){
-      rows=SPHERES.map(function(c){
-        return '<button type="button" class="wrad'+(WIZ.sphere===c?' on':'')+'" data-wsp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+(WIZ.sphere===c?'<span class="chev">▾</span>':'')+'</button>';
-      }).join('');
-    } else if(WIZ.sphere){
-      rows='<button type="button" class="wrad on" data-wsp="'+esc(WIZ.sphere)+'"><span class="rd"></span>'+esc(WIZ.sphere)+'<span class="chev">▸</span></button>';
-    }
-    var subBlock='';
-    if(!WIZ.listOpen && WIZ.sphere){
-      var arr=subList(WIZ.sphere);
-      subBlock='<div class="wsubs">'+
-        arr.map(function(c){ return '<button type="button" class="wrad sub'+(WIZ.sub===c?' on':'')+'" data-wsub="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>'; }).join('')+
-        (WIZ.adding
-          ? '<div class="dlrow" style="margin:8px 0"><input id="wizNewSub" class="winput" placeholder="название группы" style="margin-bottom:0"><button type="button" class="wbtn" data-wsubsave="1" style="flex:0 0 74px;padding:8px 6px;font-size:13px">ОК</button></div>'
-          : '<button type="button" class="wrad sub plusrow" data-wsubadd="1"><span class="rd plus">+</span>добавить группу</button>')+
-        '</div>';
-    }
-    h='<div class="wrads">'+rows+'</div>'+subBlock+
+    h=pickHTML(WIZ)+
       '<div class="wlbl">Нужны деньги?</div>'+
       '<div class="wrads wmoney">'+
         '<button type="button" class="wrad'+(WIZ.money==='yes'?' on':'')+'" data-wm="yes"><span class="rd"></span>Да</button>'+
@@ -598,27 +663,9 @@ function wizFinish(kind, opts){
 }
 
 document.getElementById('sheetWiz').addEventListener('click', function(e){
+  if(pickClick(WIZ, e, renderWiz)) return;
   var wm=e.target.closest('[data-wm]');
   if(wm){ var mv=wm.getAttribute('data-wm'); WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
-  var sb=e.target.closest('[data-wsub]');
-  if(sb){ var sbv=sb.getAttribute('data-wsub'); WIZ.sub=(WIZ.sub===sbv)?'':sbv; renderWiz(); return; }
-  var sba=e.target.closest('[data-wsubadd]');
-  if(sba){ WIZ.adding=true; renderWiz(); var nsi=document.getElementById('wizNewSub'); if(nsi) try{nsi.focus();}catch(e){} return; }
-  var sbs=e.target.closest('[data-wsubsave]');
-  if(sbs){
-    var inp=document.getElementById('wizNewSub'); var nv=inp?(inp.value||'').trim():'';
-    if(!nv){ WIZ.adding=false; renderWiz(); return; }
-    if(WIZ.sphere){
-      if(!S.groups[WIZ.sphere]) S.groups[WIZ.sphere]=[];
-      if(S.groups[WIZ.sphere].indexOf(nv)<0) S.groups[WIZ.sphere].push(nv);
-    }
-    WIZ.sub=nv; WIZ.adding=false; save(); renderWiz(); return;
-  }
-  var sp=e.target.closest('[data-wsp]');
-  if(sp){ var sv=sp.getAttribute('data-wsp');
-    if(WIZ.listOpen){ if(WIZ.sphere!==sv){ WIZ.sub=''; WIZ.adding=false; WIZ.sphere=sv; } WIZ.listOpen=false; }
-    else { WIZ.listOpen=true; }
-    renderWiz(); return; }
   var c=e.target.closest('[data-wctx]');
   if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
@@ -682,7 +729,8 @@ document.getElementById('trashBtn').addEventListener('click', function(){
   renderTrash(); document.getElementById('sheetTrash').classList.add('open');
 });
 document.getElementById('editSave').addEventListener('click', saveEdit);
-document.getElementById('editSpheres').addEventListener('click', function(e){ var b=e.target.closest('[data-sphere]'); if(!b) return; var s=b.getAttribute('data-sphere'); editSphere=(editSphere===s)?'':s; renderSphereChips(); });
+document.getElementById('editSpheres').addEventListener('click', function(e){ pickClick(EDIT, e, renderEditPick); });
+document.getElementById('editKinds').addEventListener('click', function(e){ var b=e.target.closest('[data-ekind]'); if(!b) return; var k=b.getAttribute('data-ekind'); EDIT.kind=(EDIT.kind===k)?'':k; renderEditKinds(); });
 document.getElementById('editNoDate').addEventListener('click', function(){ document.getElementById('editDeadline').value=''; });
 document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
 document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit') e.target.classList.remove('open'); });
