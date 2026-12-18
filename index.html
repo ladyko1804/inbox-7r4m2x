@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v17 -->
+<!-- версия v18 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -89,6 +89,9 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .wrow{display:flex;gap:8px}
 .wbtn{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:13px 10px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
 .wbtn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.wbtns .chips{margin:2px 0 10px}
+.winput{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:10px;outline:0}
+#editSub{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:9px;outline:0}
 </style>
 </head>
 <body data-tab="svalka">
@@ -160,6 +163,8 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
     <textarea id="editText" rows="4"></textarea>
     <div class="lbl">Сфера</div>
     <div id="editSpheres" class="chips"></div>
+    <div class="lbl">Группа / подгруппа</div>
+    <input id="editSub" placeholder="например, Авто">
     <div class="lbl">Дедлайн</div>
     <div class="dlrow">
       <input type="date" id="editDeadline">
@@ -244,6 +249,7 @@ function metaLine(i){
   if(i.sphere) out.push('<span class="sph">'+esc(i.sphere)+'</span>');
   if(i.deadline) out.push('<span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span>');
   if(i.ctx) out.push('<span class="ctx">'+esc(i.ctx)+'</span>');
+  if(i.sub) out.push('<span class="ctx">'+esc(i.sub)+'</span>');
   if(!out.length) out.push('<span class="nod">без сферы · без даты</span>');
   return out.join(' · ');
 }
@@ -333,6 +339,7 @@ function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
   editSphere=it.sphere||'';
+  document.getElementById('editSub').value=it.sub||'';
   document.getElementById('editText').value=it.text;
   document.getElementById('editDeadline').value=it.deadline||'';
   renderSphereChips();
@@ -346,6 +353,7 @@ function saveEdit(){
   if(it){
     it.text=t;
     it.sphere=editSphere||'';
+    it.sub=(document.getElementById('editSub').value||'').trim();
     it.deadline=document.getElementById('editDeadline').value||'';
     it.upd=Date.now();
     save(); render();
@@ -454,7 +462,8 @@ var WIZ_CTX=['Дом','Звонки','Магазин','Машина','Компь
 function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
-  WIZ={id:id,step:'q0',hist:[],ctx:''};
+  var it0=findItem(id)||{};
+  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||''};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -479,6 +488,10 @@ function renderWiz(){
   else if(s==='q1no'){ q='Действий не требует — что с этим?';
     h=wbtn('1. Выбросить','w-trash')+wbtn('2. Когда-нибудь / возможно','w-later')+wbtn('3. Справка','w-ref');
     if(it.kind==='ideya'||it.kind==='mysl'||it.kind==='proekt') h+=wbtn('Оставить: '+KIND_NAME[it.kind],'w-keep'); }
+  else if(s==='q-later'){ q='В какую сферу и группу?';
+    h='<div class="chips">'+SPHERES.map(function(c){ return '<button type="button" data-wsp="'+esc(c)+'" class="'+(WIZ.sphere===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
+      '<input id="wizSub" class="winput" placeholder="группа или подгруппа: например, Авто" value="'+esc(WIZ.sub||'')+'">'+
+      wbtn('→ В Идеи','w-latergo',1); }
   else if(s==='q2'){ q='Один шаг или несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
   else if(s==='q2multi'){ q='Это проект';
     h='<div class="wnote">Несколько шагов — значит проект. Отправляю в группу «Проекты»; думать о деталях пока не надо.</div>'+wbtn('→ В Проекты','w-proj',1); }
@@ -503,6 +516,8 @@ function wizFinish(kind, opts){
   it.kind=kind; it.upd=Date.now();
   if(opts.deadline) it.deadline=opts.deadline;
   if(opts.ctx) it.ctx=opts.ctx;
+  if(opts.sphere) it.sphere=opts.sphere;
+  if(opts.sub) it.sub=opts.sub;
   save(); render();
   var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты'};
   wizClose();
@@ -510,6 +525,8 @@ function wizFinish(kind, opts){
 }
 
 document.getElementById('sheetWiz').addEventListener('click', function(e){
+  var sp=e.target.closest('[data-wsp]');
+  if(sp){ var sv=sp.getAttribute('data-wsp'); var si=document.getElementById('wizSub'); if(si) WIZ.sub=si.value; WIZ.sphere=(WIZ.sphere===sv)?'':sv; renderWiz(); return; }
   var c=e.target.closest('[data-wctx]');
   if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
@@ -524,7 +541,8 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-no') wizGo('q1no');
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
   else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
-  else if(act==='w-later') wizFinish('ideya');
+  else if(act==='w-later') wizGo('q-later');
+  else if(act==='w-latergo'){ var si2=document.getElementById('wizSub'); if(si2) WIZ.sub=si2.value; wizFinish('ideya',{sphere:WIZ.sphere,sub:(WIZ.sub||'').trim()}); }
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
   else if(act==='w-many') wizGo('q2multi');
