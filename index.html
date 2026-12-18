@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v29 -->
+<!-- версия v30 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -105,7 +105,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v29</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v30</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -181,7 +181,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
     <h3>Изменить запись</h3>
     <textarea id="editText" rows="4"></textarea>
     <div class="lbl">Сфера</div>
-    <div id="editSpheres" class="chips"></div>
+    <div id="editSpheres" class="wrads"></div>
     <div class="lbl">Группа / подгруппа</div>
     <input id="editSub" placeholder="например, Авто">
     <div class="lbl">Дедлайн</div>
@@ -372,7 +372,7 @@ var editSphere='';
 function renderSphereChips(){
   var el=document.getElementById('editSpheres');
   el.innerHTML=SPHERES.map(function(s){
-    return '<button type="button" data-sphere="'+esc(s)+'" class="'+(editSphere===s?'on':'')+'">'+esc(s)+'</button>';
+    return '<button type="button" data-sphere="'+esc(s)+'" class="wrad'+(editSphere===s?' on':'')+'"><span class="rd"></span>'+esc(s)+'</button>';
   }).join('');
 }
 function openEdit(id){
