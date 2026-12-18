@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v35 -->
+<!-- версия v36 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#81392B">
 <link rel="manifest" href="manifest.json">
@@ -116,7 +116,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v35</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v36</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -288,7 +288,6 @@ function metaLine(i){
   var left=[];
   if(i.sphere) left.push('<span class="sph">'+esc(i.sphere)+'</span>');
   if(i.sub) left.push('<span class="grp">'+esc(i.sub)+'</span>');
-  if(i.ctx) left.push('<span class="ctx">'+esc(i.ctx)+'</span>');
   if(i.money==='yes') left.push('<span class="ctx">нужны деньги</span>');
   var txt = left.length ? left.join(' · ') : '<span class="nod">без сферы · без даты</span>';
   var dl = i.deadline ? '<span class="mright"><span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span></span>' : '';
@@ -590,13 +589,12 @@ async function pullInbox(){
 
 
 /* --- режим разборки по схеме Аллена --- */
-var WIZ={id:null,step:'q1',hist:[],ctx:''};
-var WIZ_CTX=['Дом','Звонки','Магазин','Машина','Компьютер'];
+var WIZ={id:null,step:'q1',hist:[]};
 function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
   var it0=findItem(id)||{};
-  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false,listOpen:!it0.sphere};
+  WIZ={id:id,step:'q0',hist:[],sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false,listOpen:!it0.sphere};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -635,14 +633,9 @@ function renderWiz(){
   else if(s==='q3'){ q='Это быстрее двух минут?'; h=wrow(['Да, быстро','w-fast'],['Нет, дольше','w-slow']); }
   else if(s==='q3yes'){ q='Сделать сейчас';
     h='<div class="wnote">Быстрое дело — в «Дела», чтобы не держать в голове.</div>'+wbtn('→ В Дела','w-delo',1); }
-  else if(s==='q4'){ q='Ты сама это сделаешь или кто-то другой?'; h=wrow(['Я','w-me'],['Не я','w-other']); }
-  else if(s==='q4no'){ q='Отдаёшь другому';
-    h='<div class="wnote">Пометка «жду ответа» — чтобы не забыть проверить.</div>'+wbtn('→ В Дела · жду ответа','w-deleg',1); }
-  else if(s==='q5'){ q='Есть конкретный день или время?'; h=wrow(['Да, есть','w-date'],['Нет','w-ctx']); }
+  else if(s==='q5'){ q='Есть конкретный день или время?'; h=wrow(['Да, есть','w-date'],['Нет','w-plain']); }
   else if(s==='q5yes'){ q='На какой день?';
     h='<div class="dlrow" style="margin-bottom:8px"><input type="date" id="wizDate" value="'+todayISO()+'"></div>'+wbtn('→ В Дела и в календарь','w-cal',1); }
-  else if(s==='q5no'){ q='Где или как ты это сделаешь?';
-    h='<div class="chips" id="wizCtx">'+WIZ_CTX.map(function(c){ return '<button type="button" data-wctx="'+esc(c)+'" class="'+(WIZ.ctx===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+'</div>'+wbtn('→ В Дела','w-next',1); }
   document.getElementById('wizQ').textContent=q;
   document.getElementById('wizBody').innerHTML=h;
   document.getElementById('wizBack').style.visibility = WIZ.hist.length ? 'visible' : 'hidden';
@@ -652,7 +645,6 @@ function wizFinish(kind, opts){
   opts=opts||{};
   it.kind=kind; it.upd=Date.now();
   if(opts.deadline) it.deadline=opts.deadline;
-  if(opts.ctx) it.ctx=opts.ctx;
   if(opts.sphere) it.sphere=opts.sphere;
   if(opts.sub) it.sub=opts.sub;
   if(opts.money) it.money=opts.money;
@@ -666,8 +658,6 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   if(pickClick(WIZ, e, renderWiz)) return;
   var wm=e.target.closest('[data-wm]');
   if(wm){ var mv=wm.getAttribute('data-wm'); WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
-  var c=e.target.closest('[data-wctx]');
-  if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
   if(!b) return;
   var act=b.getAttribute('data-w');
@@ -687,15 +677,11 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-many') wizGo('q2multi');
   else if(act==='w-proj') wizFinish('proekt');
   else if(act==='w-fast') wizGo('q3yes');
-  else if(act==='w-slow') wizGo('q4');
+  else if(act==='w-slow') wizGo('q5');
   else if(act==='w-delo') wizFinish('delo');
-  else if(act==='w-me') wizGo('q5');
-  else if(act==='w-other') wizGo('q4no');
-  else if(act==='w-deleg') wizFinish('delo',{ctx:'жду ответа'});
   else if(act==='w-date') wizGo('q5yes');
-  else if(act==='w-ctx') wizGo('q5no');
+  else if(act==='w-plain') wizFinish('delo');
   else if(act==='w-cal'){ var v=document.getElementById('wizDate'); wizFinish('delo',{deadline:(v&&v.value)||''}); }
-  else if(act==='w-next') wizFinish('delo',{ctx:WIZ.ctx||''});
 });
 document.getElementById('wizBack').addEventListener('click', wizBack);
 document.getElementById('wizClose').addEventListener('click', wizClose);
