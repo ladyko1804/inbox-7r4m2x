@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v19 -->
+<!-- версия v21 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -47,8 +47,8 @@ main{padding:12px 12px 150px;max-width:640px;margin:0 auto}
 .empty{color:var(--ink);text-align:center;padding:28px 10px;font-size:14px;font-weight:600}
 .toolrow{display:flex;gap:8px;margin:0 0 10px}
 .toolrow button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
-nav#nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#fff;border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
-nav#nav button{min-width:0;height:54px;border:0;background:none;font:inherit;font-size:10px;line-height:1.1;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border-radius:14px;cursor:pointer;white-space:nowrap}
+nav#nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#fff;border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
+nav#nav button{min-width:0;height:54px;border:0;background:none;font:inherit;font-size:9px;line-height:1.1;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border-radius:14px;cursor:pointer;white-space:nowrap}
 nav#nav button span{display:flex;align-items:center;justify-content:center;height:22px;font-size:18px;line-height:1}
 nav#nav button.on{background:var(--soft);color:var(--acc)}
 .sheet{position:fixed;inset:0;background:rgba(129,57,43,.42);display:none;align-items:flex-end;z-index:50}
@@ -141,6 +141,11 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
     <div class="toolrow"><button data-dl="proekt">Скачать проекты</button></div>
     <div id="list-proekt" class="list"></div>
   </section>
+
+  <section id="tab-kogda" class="tab" hidden>
+    <div class="toolrow"><button data-dl="kogda">Скачать «Когда-нибудь»</button></div>
+    <div id="list-kogda" class="list"></div>
+  </section>
 </main>
 
 <nav id="nav">
@@ -149,6 +154,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
   <button data-tab="ideya"><span>💡</span>Идеи</button>
   <button data-tab="mysl"><span>💭</span>Мысли</button>
   <button data-tab="proekt"><span>🗂</span>Проекты</button>
+  <button data-tab="kogda"><span>🕰</span>Когда-нибудь</button>
 </nav>
 
 <div id="sheetTrash" class="sheet">
@@ -209,8 +215,8 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 <script>
 (function(){
 var LS='svalka_v1';
-var KINDS={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект'};
-var KIND_NAME={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект'};
+var KINDS={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Когда-нибудь'};
+var KIND_NAME={delo:'Дело',ideya:'Идея',mysl:'Мысль',proekt:'Проект',kogda:'Когда-нибудь'};
 var tab='svalka';
 var S=load();
 
@@ -296,6 +302,7 @@ function render(){
   renderList('ideya','list-ideya','Идей пока нет.');
   renderList('mysl','list-mysl','Мыслей пока нет.');
   renderList('proekt','list-proekt','Проектов пока нет.');
+  renderList('kogda','list-kogda','Пока пусто. Сюда уходит то, что ждёт своего часа.');
   var n=byKind('svalka').length;
   document.getElementById('svalkaCount').textContent='Не разобрано: '+n;
   document.querySelectorAll('nav#nav button').forEach(function(b){
@@ -504,7 +511,7 @@ function renderWiz(){
   else if(s==='q-later'){ q='В какую сферу и группу?';
     h='<div class="chips">'+SPHERES.map(function(c){ return '<button type="button" data-wsp="'+esc(c)+'" class="'+(WIZ.sphere===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+'</div>'+
       '<input id="wizSub" class="winput" placeholder="группа или подгруппа: например, Авто" value="'+esc(WIZ.sub||'')+'">'+
-      wbtn('→ В Идеи','w-latergo',1); }
+      wbtn('→ В «Когда-нибудь»','w-latergo',1); }
   else if(s==='q2'){ q='Один шаг или несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
   else if(s==='q2multi'){ q='Это проект';
     h='<div class="wnote">Несколько шагов — значит проект. Отправляю в группу «Проекты»; думать о деталях пока не надо.</div>'+wbtn('→ В Проекты','w-proj',1); }
@@ -532,7 +539,7 @@ function wizFinish(kind, opts){
   if(opts.sphere) it.sphere=opts.sphere;
   if(opts.sub) it.sub=opts.sub;
   save(); render();
-  var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты'};
+  var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Когда-нибудь'};
   wizClose();
   toast('→ '+names[kind]);
 }
@@ -555,7 +562,7 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
   else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
   else if(act==='w-later') wizGo('q-later');
-  else if(act==='w-latergo'){ var si2=document.getElementById('wizSub'); if(si2) WIZ.sub=si2.value; wizFinish('ideya',{sphere:WIZ.sphere,sub:(WIZ.sub||'').trim()}); }
+  else if(act==='w-latergo'){ var si2=document.getElementById('wizSub'); if(si2) WIZ.sub=si2.value; wizFinish('kogda',{sphere:WIZ.sphere,sub:(WIZ.sub||'').trim()}); }
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
   else if(act==='w-many') wizGo('q2multi');
