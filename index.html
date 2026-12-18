@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v18 -->
+<!-- версия v19 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -91,13 +91,17 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .wbtn.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .wbtns .chips{margin:2px 0 10px}
 .winput{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:10px;outline:0}
+.hintp{font-size:14px;line-height:1.5;color:var(--ink);font-weight:600;margin:0 0 10px}
 #editSub{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:9px;outline:0}
 </style>
 </head>
 <body data-tab="svalka">
 <header class="hero">
   <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
-  <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
+  <div style="display:flex;gap:8px">
+    <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
+    <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
+  </div>
 </header>
 
 <main id="main">
@@ -174,6 +178,15 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
       <button id="editSave">Сохранить</button>
       <button id="editCancel">Отмена</button>
     </div>
+  </div>
+</div>
+
+<div id="sheetHint" class="sheet">
+  <div class="box">
+    <h3>Как выбирать приоритеты</h3>
+    <p class="hintp">Приоритет разбирай отдельным ритуалом, раз в неделю (или месяц): три вопроса — двигает ли это цель месяца, есть ли на это деньги и часы, если не сейчас, то когда примерно.</p>
+    <p class="hintp">Правило 10 секунд: если ответа нет — значит «когда-нибудь». Думанье до паралича — это не решение, а его имитация.</p>
+    <div class="toolrow" style="margin-top:10px"><button id="hintClose">Закрыть</button></div>
   </div>
 </div>
 
@@ -573,6 +586,15 @@ document.getElementById('addBtn').addEventListener('click', function(){
 });
 document.getElementById('voiceBtn').addEventListener('click', startVoice);
 document.getElementById('copyDofa').addEventListener('click', copyDofa);
+document.getElementById('hintBtn').addEventListener('click', function(){
+  document.getElementById('sheetHint').classList.add('open');
+});
+document.getElementById('hintClose').addEventListener('click', function(){
+  document.getElementById('sheetHint').classList.remove('open');
+});
+document.getElementById('sheetHint').addEventListener('click', function(e){
+  if(e.target.id==='sheetHint') e.target.classList.remove('open');
+});
 document.getElementById('trashBtn').addEventListener('click', function(){
   renderTrash(); document.getElementById('sheetTrash').classList.add('open');
 });
