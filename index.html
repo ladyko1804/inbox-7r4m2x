@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v24 -->
+<!-- версия v25 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -98,8 +98,9 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову</span></div></div>
-  <div style="display:flex;gap:8px">
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v25</span></div></div>
+  <div style="display:flex;gap:6px">
+    <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
     <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
   </div>
@@ -603,6 +604,10 @@ document.getElementById('addBtn').addEventListener('click', function(){
 });
 document.getElementById('voiceBtn').addEventListener('click', startVoice);
 document.getElementById('copyDofa').addEventListener('click', copyDofa);
+document.getElementById('refBtn').addEventListener('click', function(){
+  try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){ navigator.serviceWorker.getRegistration().then(function(r){ if(r&&r.update) r.update(); }); } }catch(e){}
+  location.replace(location.pathname+'?u='+Date.now());
+});
 document.getElementById('hintBtn').addEventListener('click', function(){
   document.getElementById('sheetHint').classList.add('open');
 });
@@ -634,8 +639,13 @@ document.getElementById('nav').addEventListener('click', function(e){
 document.getElementById('main').addEventListener('click', function(e){
   var d=e.target.closest('[data-dl]');
   if(d){ dlKind(d.getAttribute('data-dl')); return; }
+  var card=e.target.closest('.card');
+  if(card && document.body.classList.contains('wizmode') && !e.target.closest('[data-del]')){
+    var cid=card.getAttribute('data-id');
+    if(cid){ wizOpen(cid); return; }
+  }
   var ed=e.target.closest('[data-edit]');
-  if(ed){ if(document.body.classList.contains('wizmode')) wizOpen(ed.getAttribute('data-edit')); else openEdit(ed.getAttribute('data-edit')); return; }
+  if(ed){ openEdit(ed.getAttribute('data-edit')); return; }
   var k=e.target.closest('[data-k]');
   if(k){ setKind(k.getAttribute('data-id'), k.getAttribute('data-k')); return; }
   var x=e.target.closest('[data-del]');
