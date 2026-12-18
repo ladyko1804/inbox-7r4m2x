@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v31 -->
+<!-- версия v32 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#81392B">
 <link rel="manifest" href="manifest.json">
@@ -83,7 +83,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .cmeta .ctx{display:inline-block;color:var(--ink);background:var(--grey);border:1.5px dashed var(--line);border-radius:999px;padding:0 7px;font-weight:700}
 .wtext{font-weight:700;font-size:15px;white-space:pre-wrap;word-break:break-word;background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px;max-height:32vh;overflow:auto}
 .wmeta{font-size:11px;color:var(--mut);margin-top:6px}
-.wq{font-size:17px;font-weight:800;margin:12px 0 8px;color:var(--ink)}
+.wq{font-size:17px;font-weight:800;margin:8px 0 4px;color:var(--ink)}
 .wnote{font-size:12.5px;color:var(--mut);font-weight:600;margin:0 0 10px}
 .wbtns{display:flex;flex-direction:column;gap:8px}
 .wrow{display:flex;gap:8px}
@@ -91,21 +91,30 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .wbtn.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .wbtns .chips{margin:2px 0 10px}
 .winput{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:10px;outline:0;margin-bottom:6px}
-.wlbl{font-size:12px;font-weight:800;color:var(--ink);margin:6px 0 4px}
+.wlbl{font-size:12px;font-weight:800;color:var(--ink);margin:4px 0 2px}
+#sheetWiz .box{max-height:88vh}
 .wrads{display:flex;flex-direction:column;gap:0;margin:2px 0 10px}
-.wrad{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;border-bottom:1px solid rgba(232,144,169,.55);background:none;border-radius:0;padding:12px 2px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
+.wrad{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;border-bottom:1px solid rgba(232,144,169,.55);background:none;border-radius:0;padding:10px 2px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
 .wrad:last-child{border-bottom:0}
 .wrad .rd{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid #B9C4A6;background:#fff;position:relative;display:block}
 .wrad.on{border-bottom-color:rgba(232,144,169,.55);background:none;color:#3F7A1E}
 .wrad.on .rd{border-color:#6CB33F}
 .wrad.on .rd:after{content:'';position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;background:#6CB33F}
+.wrad .chev{margin-left:auto;flex:0 0 20px;text-align:right;font-size:12px;font-weight:800;color:var(--acc);line-height:1}
+.wsubs{display:flex;flex-direction:column;margin:-4px 0 8px;padding-left:30px;max-height:200px;overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}
+.wsubs .wrad{padding:10px 2px;font-size:14px;font-weight:600;border-bottom:1px solid rgba(232,144,169,.35)}
+.wrad.sub .rd{flex:0 0 18px;width:18px;height:18px}
+.wrad.sub.on .rd:after{left:3px;top:3px;width:8px;height:8px}
+.wrad.sub .rd.plus{display:flex;align-items:center;justify-content:center;border-style:dashed;border-color:var(--acc);color:var(--acc);font-size:14px;font-weight:800;line-height:1;background:#fff}
+.wrad.sub.plusrow{color:var(--acc)}
+.wmoney .wrad{border-bottom:1px solid rgba(232,144,169,.55)}
 .hintp{font-size:14px;line-height:1.5;color:var(--ink);font-weight:600;margin:0 0 10px}
 #editSub{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:9px;outline:0}
 </style>
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v31</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v32</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -503,7 +512,7 @@ function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
   var it0=findItem(id)||{};
-  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false};
+  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false,listOpen:!it0.sphere};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -529,22 +538,29 @@ function renderWiz(){
     h=wbtn('Выбросить','w-trash')+wbtn('Когда-нибудь / возможно','w-later')+wbtn('Справка','w-ref');
     if(it.kind==='ideya'||it.kind==='mysl'||it.kind==='proekt') h+=wbtn('Оставить: '+KIND_NAME[it.kind],'w-keep'); }
   else if(s==='q-later'){ q='В какую сферу и группу это положить?';
-    var subBlock='';
-    if(WIZ.sphere){
-      var arr=subList(WIZ.sphere);
-      subBlock='<div class="wlbl">Группа / подгруппа — не обязательно</div>'+
-        '<div class="chips" style="margin-bottom:10px">'+
-        arr.map(function(c){ return '<button type="button" data-wsub="'+esc(c)+'" class="'+(WIZ.sub===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+
-        '<button type="button" data-wsubadd="1">+ добавить</button></div>';
-      if(WIZ.adding){
-        subBlock+='<div class="dlrow" style="margin-bottom:10px"><input id="wizNewSub" class="winput" placeholder="название подгруппы" style="margin-bottom:0"><button type="button" class="wbtn" data-wsubsave="1" style="flex:0 0 90px;padding:10px 8px">ОК</button></div>';
-      }
+    var rows='';
+    if(WIZ.listOpen){
+      rows=SPHERES.map(function(c){
+        return '<button type="button" class="wrad'+(WIZ.sphere===c?' on':'')+'" data-wsp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+(WIZ.sphere===c?'<span class="chev">▾</span>':'')+'</button>';
+      }).join('');
+    } else if(WIZ.sphere){
+      rows='<button type="button" class="wrad on" data-wsp="'+esc(WIZ.sphere)+'"><span class="rd"></span>'+esc(WIZ.sphere)+'<span class="chev">▸</span></button>';
     }
-    h='<div class="wrads">'+SPHERES.map(function(c){ return '<button type="button" class="wrad'+(WIZ.sphere===c?' on':'')+'" data-wsp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>'; }).join('')+'</div>'+subBlock+
+    var subBlock='';
+    if(!WIZ.listOpen && WIZ.sphere){
+      var arr=subList(WIZ.sphere);
+      subBlock='<div class="wsubs">'+
+        arr.map(function(c){ return '<button type="button" class="wrad sub'+(WIZ.sub===c?' on':'')+'" data-wsub="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>'; }).join('')+
+        (WIZ.adding
+          ? '<div class="dlrow" style="margin:8px 0"><input id="wizNewSub" class="winput" placeholder="название группы" style="margin-bottom:0"><button type="button" class="wbtn" data-wsubsave="1" style="flex:0 0 74px;padding:8px 6px;font-size:13px">ОК</button></div>'
+          : '<button type="button" class="wrad sub plusrow" data-wsubadd="1"><span class="rd plus">+</span>добавить группу</button>')+
+        '</div>';
+    }
+    h='<div class="wrads">'+rows+'</div>'+subBlock+
       '<div class="wlbl">Нужны деньги?</div>'+
-      '<div class="chips" style="margin-bottom:10px">'+
-        '<button type="button" data-wm="yes" class="'+(WIZ.money==='yes'?'on':'')+'">Да</button>'+
-        '<button type="button" data-wm="no" class="'+(WIZ.money==='no'?'on':'')+'">Нет</button>'+
+      '<div class="wrads wmoney">'+
+        '<button type="button" class="wrad'+(WIZ.money==='yes'?' on':'')+'" data-wm="yes"><span class="rd"></span>Да</button>'+
+        '<button type="button" class="wrad'+(WIZ.money==='no'?' on':'')+'" data-wm="no"><span class="rd"></span>Нет</button>'+
       '</div>'+
       wbtn('→ В «Потом»','w-latergo',1); }
   else if(s==='q2'){ q='Это делается одним шагом или шагов несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
@@ -598,7 +614,10 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
     WIZ.sub=nv; WIZ.adding=false; save(); renderWiz(); return;
   }
   var sp=e.target.closest('[data-wsp]');
-  if(sp){ var sv=sp.getAttribute('data-wsp'); if(WIZ.sphere!==sv){ WIZ.sub=''; WIZ.adding=false; } WIZ.sphere=(WIZ.sphere===sv)?'':sv; renderWiz(); return; }
+  if(sp){ var sv=sp.getAttribute('data-wsp');
+    if(WIZ.listOpen){ if(WIZ.sphere!==sv){ WIZ.sub=''; WIZ.adding=false; WIZ.sphere=sv; } WIZ.listOpen=false; }
+    else { WIZ.listOpen=true; }
+    renderWiz(); return; }
   var c=e.target.closest('[data-wctx]');
   if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
@@ -613,7 +632,7 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-no') wizGo('q1no');
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
   else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
-  else if(act==='w-later') wizGo('q-later');
+  else if(act==='w-later'){ WIZ.listOpen=!WIZ.sphere; wizGo('q-later'); }
   else if(act==='w-latergo'){ wizFinish('kogda',{sphere:WIZ.sphere,sub:WIZ.sub||'',money:WIZ.money}); }
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
