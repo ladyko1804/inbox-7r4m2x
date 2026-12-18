@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v27 -->
+<!-- версия v28 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -92,10 +92,11 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 .wbtns .chips{margin:2px 0 10px}
 .winput{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:10px;outline:0;margin-bottom:6px}
 .wlbl{font-size:12px;font-weight:800;color:var(--ink);margin:6px 0 4px}
-.wrads{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
-.wrad{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.wrads{display:flex;flex-direction:column;gap:0;margin:2px 0 10px}
+.wrad{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;border-bottom:1px solid rgba(232,144,169,.55);background:none;border-radius:0;padding:12px 2px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
+.wrad:last-child{border-bottom:0}
 .wrad .rd{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid #B9C4A6;background:#fff;position:relative;display:block}
-.wrad.on{border-color:#6CB33F;background:#F1FAEA}
+.wrad.on{border-bottom-color:rgba(232,144,169,.55);background:none;color:#3F7A1E}
 .wrad.on .rd{border-color:#6CB33F}
 .wrad.on .rd:after{content:'';position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;background:#6CB33F}
 .hintp{font-size:14px;line-height:1.5;color:var(--ink);font-weight:600;margin:0 0 10px}
@@ -104,7 +105,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v27</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v28</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
