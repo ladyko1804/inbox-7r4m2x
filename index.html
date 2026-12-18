@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v26 -->
+<!-- версия v27 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -104,7 +104,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v26</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v27</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -234,6 +234,7 @@ function load(){
   if(!s||typeof s!=='object') s={v:1,items:[],seen:{}};
   if(!Array.isArray(s.items)) s.items=[];
   if(!s.seen||typeof s.seen!=='object') s.seen={};
+  if(!s.groups||typeof s.groups!=='object') s.groups={};
   return s;
 }
 function save(){
@@ -282,6 +283,15 @@ function metaLine(i){
   return out.join(' · ');
 }
 
+function subList(sphere){
+  var out=[], i, g=(S.groups&&S.groups[sphere])||[];
+  for(i=0;i<g.length;i++) if(out.indexOf(g[i])<0) out.push(g[i]);
+  for(i=0;i<S.items.length;i++){
+    var it=S.items[i];
+    if(it.sphere===sphere && it.sub && out.indexOf(it.sub)<0) out.push(it.sub);
+  }
+  return out;
+}
 function active(){ return S.items.filter(function(i){ return !i.del; }); }
 function byKind(k){
   var a=active();
@@ -492,7 +502,7 @@ function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
   var it0=findItem(id)||{};
-  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||''};
+  WIZ={id:id,step:'q0',hist:[],ctx:'',sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -518,8 +528,18 @@ function renderWiz(){
     h=wbtn('1. Выбросить','w-trash')+wbtn('2. Когда-нибудь / возможно','w-later')+wbtn('3. Справка','w-ref');
     if(it.kind==='ideya'||it.kind==='mysl'||it.kind==='proekt') h+=wbtn('Оставить: '+KIND_NAME[it.kind],'w-keep'); }
   else if(s==='q-later'){ q='В какую сферу и группу?';
-    h='<div class="wrads">'+SPHERES.map(function(c){ return '<button type="button" class="wrad'+(WIZ.sphere===c?' on':'')+'" data-wsp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>'; }).join('')+'</div>'+
-      '<input id="wizSub" class="winput" placeholder="группа или подгруппа: например, Авто" value="'+esc(WIZ.sub||'')+'">'+
+    var subBlock='';
+    if(WIZ.sphere){
+      var arr=subList(WIZ.sphere);
+      subBlock='<div class="wlbl">Группа / подгруппа — не обязательно</div>'+
+        '<div class="chips" style="margin-bottom:10px">'+
+        arr.map(function(c){ return '<button type="button" data-wsub="'+esc(c)+'" class="'+(WIZ.sub===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+
+        '<button type="button" data-wsubadd="1">+ добавить</button></div>';
+      if(WIZ.adding){
+        subBlock+='<div class="dlrow" style="margin-bottom:10px"><input id="wizNewSub" class="winput" placeholder="название подгруппы" style="margin-bottom:0"><button type="button" class="wbtn" data-wsubsave="1" style="flex:0 0 90px;padding:10px 8px">ОК</button></div>';
+      }
+    }
+    h='<div class="wrads">'+SPHERES.map(function(c){ return '<button type="button" class="wrad'+(WIZ.sphere===c?' on':'')+'" data-wsp="'+esc(c)+'"><span class="rd"></span>'+esc(c)+'</button>'; }).join('')+'</div>'+subBlock+
       '<div class="wlbl">Нужны деньги?</div>'+
       '<div class="chips" style="margin-bottom:10px">'+
         '<button type="button" data-wm="yes" class="'+(WIZ.money==='yes'?'on':'')+'">Да</button>'+
@@ -561,9 +581,23 @@ function wizFinish(kind, opts){
 
 document.getElementById('sheetWiz').addEventListener('click', function(e){
   var wm=e.target.closest('[data-wm]');
-  if(wm){ var mv=wm.getAttribute('data-wm'); var si3=document.getElementById('wizSub'); if(si3) WIZ.sub=si3.value; WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
+  if(wm){ var mv=wm.getAttribute('data-wm'); WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
+  var sb=e.target.closest('[data-wsub]');
+  if(sb){ var sbv=sb.getAttribute('data-wsub'); WIZ.sub=(WIZ.sub===sbv)?'':sbv; renderWiz(); return; }
+  var sba=e.target.closest('[data-wsubadd]');
+  if(sba){ WIZ.adding=true; renderWiz(); var nsi=document.getElementById('wizNewSub'); if(nsi) try{nsi.focus();}catch(e){} return; }
+  var sbs=e.target.closest('[data-wsubsave]');
+  if(sbs){
+    var inp=document.getElementById('wizNewSub'); var nv=inp?(inp.value||'').trim():'';
+    if(!nv){ WIZ.adding=false; renderWiz(); return; }
+    if(WIZ.sphere){
+      if(!S.groups[WIZ.sphere]) S.groups[WIZ.sphere]=[];
+      if(S.groups[WIZ.sphere].indexOf(nv)<0) S.groups[WIZ.sphere].push(nv);
+    }
+    WIZ.sub=nv; WIZ.adding=false; save(); renderWiz(); return;
+  }
   var sp=e.target.closest('[data-wsp]');
-  if(sp){ var sv=sp.getAttribute('data-wsp'); var si=document.getElementById('wizSub'); if(si) WIZ.sub=si.value; WIZ.sphere=(WIZ.sphere===sv)?'':sv; renderWiz(); return; }
+  if(sp){ var sv=sp.getAttribute('data-wsp'); if(WIZ.sphere!==sv){ WIZ.sub=''; WIZ.adding=false; } WIZ.sphere=(WIZ.sphere===sv)?'':sv; renderWiz(); return; }
   var c=e.target.closest('[data-wctx]');
   if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
@@ -579,7 +613,7 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
   else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
   else if(act==='w-later') wizGo('q-later');
-  else if(act==='w-latergo'){ var si2=document.getElementById('wizSub'); if(si2) WIZ.sub=si2.value; wizFinish('kogda',{sphere:WIZ.sphere,sub:(WIZ.sub||'').trim(),money:WIZ.money}); }
+  else if(act==='w-latergo'){ wizFinish('kogda',{sphere:WIZ.sphere,sub:WIZ.sub||'',money:WIZ.money}); }
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
   else if(act==='w-many') wizGo('q2multi');
