@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v32 -->
+<!-- версия v33 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#81392B">
 <link rel="manifest" href="manifest.json">
@@ -39,7 +39,10 @@ main{padding:12px 12px 150px;max-width:640px;margin:0 auto}
 .list{display:flex;flex-direction:column;gap:10px}
 .card{background:var(--card);border:2px solid var(--cur-line);border-radius:16px;padding:11px 12px;position:relative;box-shadow:0 2px 8px rgba(129,57,43,.10)}
 .card .ctext{white-space:pre-wrap;word-break:break-word;padding-right:24px;color:var(--ink);font-weight:600}
-.card .cmeta{font-size:11px;color:var(--mut);margin-top:5px}
+.card .cmeta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mut);margin-top:6px}
+.cmeta .mleft{text-transform:uppercase;letter-spacing:.05em;font-weight:800;min-width:0;color:var(--ink);opacity:.7}
+.cmeta .mright{margin-left:auto;flex:0 0 auto;white-space:nowrap}
+.cmeta .dl{color:var(--red);font-weight:800;font-size:16px;line-height:1.15;white-space:nowrap;letter-spacing:0}
 .krow{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .krow button{flex:1 1 auto;min-width:58px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 6px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer}
 .krow button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -68,8 +71,7 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .dlrow{display:flex;gap:8px;align-items:center}
 #editDeadline{flex:1;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:8px;outline:0}
 #editNoDate{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer}
-.cmeta .sph{display:inline-block;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:0 7px;font-weight:700}
-.cmeta .dl{color:var(--red);font-weight:800}
+.cmeta .sph,.cmeta .grp,.cmeta .ctx{display:inline;background:none;border:0;border-radius:0;padding:0;color:inherit;font-weight:inherit}
 .cmeta .dl.past{color:#8E1638;text-decoration:underline}
 .cmeta .nod{opacity:.8}
 #editSave{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -80,7 +82,6 @@ body.wizmode .card .ctext{color:var(--acc)}
 .modebar{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:25;max-width:616px;margin:0 auto}
 #wizModeBtn{display:block;width:100%;box-shadow:0 4px 14px rgba(129,57,43,.22);border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:16px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
-.cmeta .ctx{display:inline-block;color:var(--ink);background:var(--grey);border:1.5px dashed var(--line);border-radius:999px;padding:0 7px;font-weight:700}
 .wtext{font-weight:700;font-size:15px;white-space:pre-wrap;word-break:break-word;background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px;max-height:32vh;overflow:auto}
 .wmeta{font-size:11px;color:var(--mut);margin-top:6px}
 .wq{font-size:17px;font-weight:800;margin:8px 0 4px;color:var(--ink)}
@@ -114,7 +115,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v32</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v33</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -283,14 +284,14 @@ function dshort(s){
   return parseInt(p[2],10)+' '+m;
 }
 function metaLine(i){
-  var out=[];
-  if(i.sphere) out.push('<span class="sph">'+esc(i.sphere)+'</span>');
-  if(i.deadline) out.push('<span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span>');
-  if(i.ctx) out.push('<span class="ctx">'+esc(i.ctx)+'</span>');
-  if(i.sub) out.push('<span class="ctx">'+esc(i.sub)+'</span>');
-  if(i.money==='yes') out.push('<span class="ctx">нужны деньги</span>');
-  if(!out.length) out.push('<span class="nod">без сферы · без даты</span>');
-  return out.join(' · ');
+  var left=[];
+  if(i.sphere) left.push('<span class="sph">'+esc(i.sphere)+'</span>');
+  if(i.sub) left.push('<span class="grp">'+esc(i.sub)+'</span>');
+  if(i.ctx) left.push('<span class="ctx">'+esc(i.ctx)+'</span>');
+  if(i.money==='yes') left.push('<span class="ctx">нужны деньги</span>');
+  var txt = left.length ? left.join(' · ') : '<span class="nod">без сферы · без даты</span>';
+  var dl = i.deadline ? '<span class="mright"><span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span></span>' : '';
+  return '<span class="mleft">'+txt+'</span>'+dl;
 }
 
 function subList(sphere){
