@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v36 -->
+<!-- версия v37 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#81392B">
 <link rel="manifest" href="manifest.json">
@@ -69,9 +69,11 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .chips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:11px;font-weight:700;color:var(--ink);cursor:pointer}
 .chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .dlrow{display:flex;gap:8px;align-items:center}
+#editMoneyFor{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:9px;outline:0;margin-top:4px}
 #editDeadline{flex:1;border:2px solid var(--line);border-radius:10px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:8px;outline:0}
 #editNoDate{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer}
 .cmeta .sph,.cmeta .grp,.cmeta .ctx{display:inline;background:none;border:0;border-radius:0;padding:0;color:inherit;font-weight:inherit}
+.cmeta .coin{display:inline;font-size:14px;line-height:1;letter-spacing:0;vertical-align:-1.5px}
 .cmeta .dl.past{color:#8E1638;text-decoration:underline}
 .cmeta .nod{opacity:.8}
 #editSave{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -116,7 +118,7 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v36</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v37</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -195,6 +197,9 @@ body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
     <div id="editKinds"></div>
     <div class="lbl">Сфера, группа, подгруппа</div>
     <div id="editSpheres"></div>
+    <div class="lbl">Нужны деньги?</div>
+    <div id="editMoney"></div>
+    <div id="editMoneyForWrap" hidden><input id="editMoneyFor" placeholder="на что деньги"></div>
     <div class="lbl">Дедлайн</div>
     <div class="dlrow">
       <input type="date" id="editDeadline">
@@ -288,7 +293,7 @@ function metaLine(i){
   var left=[];
   if(i.sphere) left.push('<span class="sph">'+esc(i.sphere)+'</span>');
   if(i.sub) left.push('<span class="grp">'+esc(i.sub)+'</span>');
-  if(i.money==='yes') left.push('<span class="ctx">нужны деньги</span>');
+  if(i.money==='yes') left.push('<span class="coin" title="нужны деньги">🪙</span>'+(i.moneyFor?(' '+esc(i.moneyFor)):''));
   var txt = left.length ? left.join(' · ') : '<span class="nod">без сферы · без даты</span>';
   var dl = i.deadline ? '<span class="mright"><span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span></span>' : '';
   return '<span class="mleft">'+txt+'</span>'+dl;
@@ -458,9 +463,18 @@ function findItem(id){
   for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];
   return null;
 }
-var EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:''};
+var EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:'',money:'',moneyFor:''};
 var EDIT_KINDS=['delo','ideya','mysl','proekt','kogda'];
 function renderEditPick(){ document.getElementById('editSpheres').innerHTML=pickHTML(EDIT)+(EDIT.sphere?'':'<div class="wnote">Выбери сферу — покажу её группы.</div>'); }
+function renderEditMoney(){
+  document.getElementById('editMoney').innerHTML='<div class="wrads wmoney">'+
+    '<button type="button" class="wrad'+(EDIT.money==='yes'?' on':'')+'" data-em="yes"><span class="rd"></span>Да</button>'+
+    '<button type="button" class="wrad'+(EDIT.money==='no'?' on':'')+'" data-em="no"><span class="rd"></span>Нет</button>'+
+  '</div>';
+  var wrap=document.getElementById('editMoneyForWrap');
+  wrap.hidden=(EDIT.money!=='yes');
+  if(EDIT.money==='yes') document.getElementById('editMoneyFor').value=EDIT.moneyFor||'';
+}
 function renderEditKinds(){
   document.getElementById('editKinds').innerHTML='<div class="wrads">'+EDIT_KINDS.map(function(k){
     return '<button type="button" class="wrad'+(EDIT.kind===k?' on':'')+'" data-ekind="'+k+'"><span class="rd"></span>'+KIND_NAME[k]+'</button>';
@@ -469,10 +483,10 @@ function renderEditKinds(){
 function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
-  EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||''};
+  EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||'',money:it.money||'',moneyFor:it.moneyFor||''};
   document.getElementById('editText').value=it.text;
   document.getElementById('editDeadline').value=it.deadline||'';
-  renderEditKinds(); renderEditPick();
+  renderEditKinds(); renderEditPick(); renderEditMoney();
   document.getElementById('sheetEdit').classList.add('open');
   setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
 }
@@ -485,6 +499,8 @@ function saveEdit(){
     it.sphere=EDIT.sphere||'';
     it.sub=EDIT.sub||'';
     it.kind=EDIT.kind||'';
+    it.money=EDIT.money||'';
+    it.moneyFor=(it.money==='yes')?((document.getElementById('editMoneyFor').value||'').trim()):'';
     it.deadline=document.getElementById('editDeadline').value||'';
     it.upd=Date.now();
     save(); render();
@@ -594,7 +610,7 @@ function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
   var it0=findItem(id)||{};
-  WIZ={id:id,step:'q0',hist:[],sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',adding:false,listOpen:!it0.sphere};
+  WIZ={id:id,step:'q0',hist:[],sphere:it0.sphere||'',sub:it0.sub||'',money:it0.money||'',moneyFor:it0.moneyFor||'',adding:false,listOpen:!it0.sphere};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -626,6 +642,7 @@ function renderWiz(){
         '<button type="button" class="wrad'+(WIZ.money==='yes'?' on':'')+'" data-wm="yes"><span class="rd"></span>Да</button>'+
         '<button type="button" class="wrad'+(WIZ.money==='no'?' on':'')+'" data-wm="no"><span class="rd"></span>Нет</button>'+
       '</div>'+
+      (WIZ.money==='yes' ? '<div class="dlrow" style="margin:0 0 10px"><input id="wizMoneyFor" class="winput" placeholder="на что деньги" value="'+esc(WIZ.moneyFor||'')+'" style="margin-bottom:0"></div>' : '')+
       wbtn('→ В «Потом»','w-latergo',1); }
   else if(s==='q2'){ q='Это делается одним шагом или шагов несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
   else if(s==='q2multi'){ q='Это проект';
@@ -648,6 +665,7 @@ function wizFinish(kind, opts){
   if(opts.sphere) it.sphere=opts.sphere;
   if(opts.sub) it.sub=opts.sub;
   if(opts.money) it.money=opts.money;
+  if(opts.money!==undefined) it.moneyFor=(opts.money==='yes')?(opts.moneyFor||''):'';
   save(); render();
   var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Потом'};
   wizClose();
@@ -655,9 +673,10 @@ function wizFinish(kind, opts){
 }
 
 document.getElementById('sheetWiz').addEventListener('click', function(e){
+  var mfi0=document.getElementById('wizMoneyFor'); if(mfi0) WIZ.moneyFor=mfi0.value.trim();
   if(pickClick(WIZ, e, renderWiz)) return;
   var wm=e.target.closest('[data-wm]');
-  if(wm){ var mv=wm.getAttribute('data-wm'); WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
+  if(wm){ var mfi=document.getElementById('wizMoneyFor'); if(mfi) WIZ.moneyFor=mfi.value.trim(); var mv=wm.getAttribute('data-wm'); WIZ.money=(WIZ.money===mv)?'':mv; renderWiz(); return; }
   var b=e.target.closest('[data-w]');
   if(!b) return;
   var act=b.getAttribute('data-w');
@@ -671,7 +690,7 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
   else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
   else if(act==='w-later'){ WIZ.listOpen=!WIZ.sphere; wizGo('q-later'); }
-  else if(act==='w-latergo'){ wizFinish('kogda',{sphere:WIZ.sphere,sub:WIZ.sub||'',money:WIZ.money}); }
+  else if(act==='w-latergo'){ var mf=document.getElementById('wizMoneyFor'); if(mf) WIZ.moneyFor=mf.value.trim(); wizFinish('kogda',{sphere:WIZ.sphere,sub:WIZ.sub||'',money:WIZ.money,moneyFor:WIZ.moneyFor||''}); }
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
   else if(act==='w-many') wizGo('q2multi');
@@ -716,6 +735,12 @@ document.getElementById('trashBtn').addEventListener('click', function(){
 });
 document.getElementById('editSave').addEventListener('click', saveEdit);
 document.getElementById('editSpheres').addEventListener('click', function(e){ pickClick(EDIT, e, renderEditPick); });
+document.getElementById('editMoney').addEventListener('click', function(e){
+  var b=e.target.closest('[data-em]'); if(!b) return;
+  var fi=document.getElementById('editMoneyFor'); if(fi) EDIT.moneyFor=(fi.value||'').trim();
+  var v=b.getAttribute('data-em'); EDIT.money=(EDIT.money===v)?'':v;
+  renderEditMoney();
+});
 document.getElementById('editKinds').addEventListener('click', function(e){ var b=e.target.closest('[data-ekind]'); if(!b) return; var k=b.getAttribute('data-ekind'); EDIT.kind=(EDIT.kind===k)?'':k; renderEditKinds(); });
 document.getElementById('editNoDate').addEventListener('click', function(){ document.getElementById('editDeadline').value=''; });
 document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
