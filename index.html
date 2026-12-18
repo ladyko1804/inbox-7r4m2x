@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v14 -->
+<!-- версия v15 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -25,7 +25,7 @@ header.hero{display:flex;align-items:center;justify-content:space-between;gap:8p
 .brand b{display:block;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:.2px;color:var(--ink)}
 .brand span{display:block;font-size:11px;line-height:1.25;color:var(--mut)}
 .iconbtn{border:2px solid var(--line);background:#fff;border-radius:12px;width:40px;height:40px;font-size:17px;line-height:1;cursor:pointer;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center;flex:0 0 40px}
-main{padding:12px 12px 96px;max-width:640px;margin:0 auto}
+main{padding:12px 12px 150px;max-width:640px;margin:0 auto}
 .tab{display:block}
 .tab[hidden]{display:none}
 .composer{display:flex;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 3px 10px rgba(129,57,43,.12)}
@@ -73,6 +73,22 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .cmeta .dl.past{color:#8E1638;text-decoration:underline}
 .cmeta .nod{opacity:.8}
 #editSave{background:var(--acc);border-color:var(--acc);color:#fff}
+.wizhint{display:none;font-size:12px;font-weight:700;color:var(--ink);background:#fff;border:2px dashed var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px}
+body.wizmode .wizhint{display:block}
+body.wizmode .krow{display:none}
+body.wizmode .card .ctext{color:var(--acc)}
+.modebar{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:25;max-width:616px;margin:0 auto}
+#wizModeBtn{display:block;width:100%;box-shadow:0 4px 14px rgba(129,57,43,.22);border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:16px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+body.wizmode #wizModeBtn{background:var(--acc);color:#fff}
+.cmeta .ctx{display:inline-block;color:var(--ink);background:var(--grey);border:1.5px dashed var(--line);border-radius:999px;padding:0 7px;font-weight:700}
+.wtext{font-weight:700;font-size:15px;white-space:pre-wrap;word-break:break-word;background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px;max-height:32vh;overflow:auto}
+.wmeta{font-size:11px;color:var(--mut);margin-top:6px}
+.wq{font-size:17px;font-weight:800;margin:12px 0 8px;color:var(--ink)}
+.wnote{font-size:12.5px;color:var(--mut);font-weight:600;margin:0 0 10px}
+.wbtns{display:flex;flex-direction:column;gap:8px}
+.wrow{display:flex;gap:8px}
+.wbtn{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:13px 10px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.wbtn.main{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head>
 <body data-tab="svalka">
@@ -91,7 +107,9 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
       </div>
     </div>
     <div class="listhead"><span id="svalkaCount">Не разобрано</span><button class="link" data-dl="svalka">Скачать</button></div>
+    <div class="wizhint" id="wizHint">Режим разборки: нажми на запись — пройдём по шагам Аллена.</div>
     <div id="list-svalka" class="list"></div>
+    <div class="modebar"><button id="wizModeBtn">🧹 Режим разборки</button></div>
   </section>
 
   <section id="tab-delo" class="tab" hidden>
@@ -154,6 +172,20 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
   </div>
 </div>
 
+<div id="sheetWiz" class="sheet">
+  <div class="box">
+    <h3>Разборка</h3>
+    <div id="wizText" class="wtext"></div>
+    <div id="wizMeta" class="wmeta"></div>
+    <div id="wizQ" class="wq"></div>
+    <div id="wizBody" class="wbtns"></div>
+    <div class="toolrow" style="margin-top:10px">
+      <button id="wizBack">‹ Назад</button>
+      <button id="wizClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -211,6 +243,7 @@ function metaLine(i){
   var out=[];
   if(i.sphere) out.push('<span class="sph">'+esc(i.sphere)+'</span>');
   if(i.deadline) out.push('<span class="dl'+(i.deadline<todayISO()?' past':'')+'">до '+dshort(i.deadline)+'</span>');
+  if(i.ctx) out.push('<span class="ctx">'+esc(i.ctx)+'</span>');
   if(!out.length) out.push('<span class="nod">без сферы · без даты</span>');
   return out.join(' · ');
 }
@@ -418,6 +451,97 @@ async function pullInbox(){
   }catch(e){}
 }
 
+
+/* --- режим разборки по схеме Аллена --- */
+var WIZ={id:null,step:'q1',hist:[],ctx:''};
+var WIZ_CTX=['Дом','Звонки','Магазин','Машина','Компьютер'];
+function wizOpen(id){
+  if(!findItem(id)) return;
+  var t=document.getElementById('toast'); if(t) t.classList.remove('on');
+  WIZ={id:id,step:'q1',hist:[],ctx:''};
+  document.getElementById('sheetWiz').classList.add('open');
+  renderWiz();
+}
+function wizClose(){
+  document.getElementById('sheetWiz').classList.remove('open');
+  WIZ.id=null;
+}
+function wizGo(step){ WIZ.hist.push(WIZ.step); WIZ.step=step; renderWiz(); }
+function wizBack(){ if(!WIZ.hist.length) return; WIZ.step=WIZ.hist.pop(); renderWiz(); }
+function wbtn(t,act,main){ return '<button type="button" class="wbtn'+(main?' main':'')+'" data-w="'+act+'">'+t+'</button>'; }
+function wrow(a,b){ return '<div class="wrow">'+wbtn(a[0],a[1])+wbtn(b[0],b[1])+'</div>'; }
+function renderWiz(){
+  var it=findItem(WIZ.id); if(!it){ wizClose(); return; }
+  document.getElementById('wizText').textContent=it.text;
+  document.getElementById('wizMeta').innerHTML=metaLine(it);
+  var s=WIZ.step, q='', h='';
+  if(s==='q1'){ q='Нужны действия?'; h=wrow(['Да, нужны','w-yes'],['Нет','w-no']); }
+  else if(s==='q1no'){ q='Действий не требует — что с этим?';
+    h=wbtn('1. Выбросить','w-trash')+wbtn('2. Когда-нибудь / возможно','w-later')+wbtn('3. Справка','w-ref'); }
+  else if(s==='q2'){ q='Один шаг или несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
+  else if(s==='q2multi'){ q='Это проект';
+    h='<div class="wnote">Несколько шагов — значит проект. Отправляю в группу «Проекты»; думать о деталях пока не надо.</div>'+wbtn('→ В Проекты','w-proj',1); }
+  else if(s==='q3'){ q='Меньше 2 минут?'; h=wrow(['Да, быстро','w-fast'],['Нет, дольше','w-slow']); }
+  else if(s==='q3yes'){ q='Сделать сейчас';
+    h='<div class="wnote">Двухминутное дело — в «Дела», чтобы не держать в голове.</div>'+wbtn('→ В Дела','w-delo',1); }
+  else if(s==='q4'){ q='Кто делает?'; h=wrow(['Я','w-me'],['Не я','w-other']); }
+  else if(s==='q4no'){ q='Делегировать';
+    h='<div class="wnote">Отдаю другому — пометка «жду ответа».</div>'+wbtn('→ В Дела · жду ответа','w-deleg',1); }
+  else if(s==='q5'){ q='Есть конкретное время?'; h=wrow(['Да, есть дата','w-date'],['Нет','w-ctx']); }
+  else if(s==='q5yes'){ q='Когда?';
+    h='<div class="dlrow" style="margin-bottom:8px"><input type="date" id="wizDate" value="'+todayISO()+'"></div>'+wbtn('→ В Дела и в календарь','w-cal',1); }
+  else if(s==='q5no'){ q='Где или как это делать?';
+    h='<div class="chips" id="wizCtx">'+WIZ_CTX.map(function(c){ return '<button type="button" data-wctx="'+esc(c)+'" class="'+(WIZ.ctx===c?'on':'')+'">'+esc(c)+'</button>'; }).join('')+'</div>'+wbtn('→ В Дела','w-next',1); }
+  document.getElementById('wizQ').textContent=q;
+  document.getElementById('wizBody').innerHTML=h;
+  document.getElementById('wizBack').style.visibility = WIZ.hist.length ? 'visible' : 'hidden';
+}
+function wizFinish(kind, opts){
+  var it=findItem(WIZ.id); if(!it) return;
+  opts=opts||{};
+  it.kind=kind; it.upd=Date.now();
+  if(opts.deadline) it.deadline=opts.deadline;
+  if(opts.ctx) it.ctx=opts.ctx;
+  save(); render();
+  var names={delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты'};
+  wizClose();
+  toast('→ '+names[kind]);
+}
+
+document.getElementById('sheetWiz').addEventListener('click', function(e){
+  var c=e.target.closest('[data-wctx]');
+  if(c){ var cv=c.getAttribute('data-wctx'); WIZ.ctx=(WIZ.ctx===cv)?'':cv; renderWiz(); return; }
+  var b=e.target.closest('[data-w]');
+  if(!b) return;
+  var act=b.getAttribute('data-w');
+  if(act==='w-yes') wizGo('q2');
+  else if(act==='w-no') wizGo('q1no');
+  else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
+  else if(act==='w-later') wizFinish('ideya');
+  else if(act==='w-ref') wizFinish('mysl');
+  else if(act==='w-one') wizGo('q3');
+  else if(act==='w-many') wizGo('q2multi');
+  else if(act==='w-proj') wizFinish('proekt');
+  else if(act==='w-fast') wizGo('q3yes');
+  else if(act==='w-slow') wizGo('q4');
+  else if(act==='w-delo') wizFinish('delo');
+  else if(act==='w-me') wizGo('q5');
+  else if(act==='w-other') wizGo('q4no');
+  else if(act==='w-deleg') wizFinish('delo',{ctx:'жду ответа'});
+  else if(act==='w-date') wizGo('q5yes');
+  else if(act==='w-ctx') wizGo('q5no');
+  else if(act==='w-cal'){ var v=document.getElementById('wizDate'); wizFinish('delo',{deadline:(v&&v.value)||''}); }
+  else if(act==='w-next') wizFinish('delo',{ctx:WIZ.ctx||''});
+});
+document.getElementById('wizBack').addEventListener('click', wizBack);
+document.getElementById('wizClose').addEventListener('click', wizClose);
+document.getElementById('sheetWiz').addEventListener('click', function(e){ if(e.target.id==='sheetWiz') wizClose(); });
+document.getElementById('wizModeBtn').addEventListener('click', function(){
+  var on=document.body.classList.toggle('wizmode');
+  this.textContent = on ? '✅ Выйти из разборки' : '🧹 Режим разборки';
+  if(on) toast('Разборка: нажми на запись');
+});
+
 document.getElementById('addBtn').addEventListener('click', function(){
   var el=document.getElementById('inText');
   if(addItem(el.value,'','app')){ el.value=''; el.focus(); }
@@ -447,7 +571,7 @@ document.getElementById('main').addEventListener('click', function(e){
   var d=e.target.closest('[data-dl]');
   if(d){ dlKind(d.getAttribute('data-dl')); return; }
   var ed=e.target.closest('[data-edit]');
-  if(ed){ openEdit(ed.getAttribute('data-edit')); return; }
+  if(ed){ if(document.body.classList.contains('wizmode')) wizOpen(ed.getAttribute('data-edit')); else openEdit(ed.getAttribute('data-edit')); return; }
   var k=e.target.closest('[data-k]');
   if(k){ setKind(k.getAttribute('data-id'), k.getAttribute('data-k')); return; }
   var x=e.target.closest('[data-del]');
