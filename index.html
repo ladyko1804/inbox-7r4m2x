@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v15 -->
+<!-- версия v16 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#F2C4D0">
 <link rel="manifest" href="manifest.json">
@@ -458,7 +458,7 @@ var WIZ_CTX=['Дом','Звонки','Магазин','Машина','Компь
 function wizOpen(id){
   if(!findItem(id)) return;
   var t=document.getElementById('toast'); if(t) t.classList.remove('on');
-  WIZ={id:id,step:'q1',hist:[],ctx:''};
+  WIZ={id:id,step:'q0',hist:[],ctx:''};
   document.getElementById('sheetWiz').classList.add('open');
   renderWiz();
 }
@@ -473,11 +473,16 @@ function wrow(a,b){ return '<div class="wrow">'+wbtn(a[0],a[1])+wbtn(b[0],b[1])+
 function renderWiz(){
   var it=findItem(WIZ.id); if(!it){ wizClose(); return; }
   document.getElementById('wizText').textContent=it.text;
-  document.getElementById('wizMeta').innerHTML=metaLine(it);
+  document.getElementById('wizMeta').innerHTML=metaLine(it)+(it.kind?(' <span class="ctx">'+KIND_NAME[it.kind]+'</span>'):'');
   var s=WIZ.step, q='', h='';
-  if(s==='q1'){ q='Нужны действия?'; h=wrow(['Да, нужны','w-yes'],['Нет','w-no']); }
+  if(s==='q0'){ q='Что это?';
+    h='<div class="wnote">Сначала пометь — чтобы мысль не потерялась.</div>'+
+      '<div class="wrow">'+wbtn('Дело','w-k-delo')+wbtn('Идея','w-k-ideya')+'</div>'+
+      '<div class="wrow">'+wbtn('Мысль','w-k-mysl')+wbtn('Проект','w-k-proekt')+'</div>'; }
+  else if(s==='q1'){ q='Нужны действия?'; h=wrow(['Да, нужны','w-yes'],['Нет','w-no']); }
   else if(s==='q1no'){ q='Действий не требует — что с этим?';
-    h=wbtn('1. Выбросить','w-trash')+wbtn('2. Когда-нибудь / возможно','w-later')+wbtn('3. Справка','w-ref'); }
+    h=wbtn('1. Выбросить','w-trash')+wbtn('2. Когда-нибудь / возможно','w-later')+wbtn('3. Справка','w-ref');
+    if(it.kind==='ideya'||it.kind==='mysl'||it.kind==='proekt') h+=wbtn('Оставить: '+KIND_NAME[it.kind],'w-keep'); }
   else if(s==='q2'){ q='Один шаг или несколько?'; h=wrow(['Один шаг','w-one'],['Несколько','w-many']); }
   else if(s==='q2multi'){ q='Это проект';
     h='<div class="wnote">Несколько шагов — значит проект. Отправляю в группу «Проекты»; думать о деталях пока не надо.</div>'+wbtn('→ В Проекты','w-proj',1); }
@@ -514,9 +519,15 @@ document.getElementById('sheetWiz').addEventListener('click', function(e){
   var b=e.target.closest('[data-w]');
   if(!b) return;
   var act=b.getAttribute('data-w');
+  if(act.indexOf('w-k-')===0){
+    var kk=act.slice(4), itk=findItem(WIZ.id);
+    if(itk){ itk.kind=kk; itk.upd=Date.now(); save(); render(); }
+    wizGo('q1'); return;
+  }
   if(act==='w-yes') wizGo('q2');
   else if(act==='w-no') wizGo('q1no');
   else if(act==='w-trash'){ var id=WIZ.id; wizClose(); toTrash(id); toast('Выброшено — лежит в корзине'); }
+  else if(act==='w-keep'){ var ik=findItem(WIZ.id); wizFinish(ik?ik.kind:'ideya'); }
   else if(act==='w-later') wizFinish('ideya');
   else if(act==='w-ref') wizFinish('mysl');
   else if(act==='w-one') wizGo('q3');
