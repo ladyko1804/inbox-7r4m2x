@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v50 -->
+<!-- версия v51 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#DC5484">
 <link rel="manifest" href="manifest.json">
@@ -26,11 +26,12 @@ header.hero{display:flex;align-items:center;justify-content:space-between;gap:8p
 .brand b{display:block;font-size:19px;font-weight:800;line-height:1;letter-spacing:.2px;color:var(--ink)}
 .brand span{display:block;font-size:11px;line-height:1.25;color:var(--mut)}
 .iconbtn{border:2px solid var(--line);background:#fff;border-radius:12px;width:40px;height:40px;font-size:23px;line-height:1;cursor:pointer;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center;flex:0 0 40px}
+.iconbtn svg{display:block;margin:0 auto}
 main{padding:12px 12px 150px;max-width:640px;margin:0 auto}
 .tab{display:block}
 .tab[hidden]{display:none}
-.composer{display:flex;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 3px 10px rgba(129,57,43,.12)}
-.composer textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-weight:600;color:var(--ink);background:transparent;min-height:46px;max-height:140px}
+.composer{display:flex;gap:8px;align-items:flex-end;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 3px 10px rgba(129,57,43,.12)}
+.composer textarea{flex:1;min-width:0;border:0;outline:0;resize:none;font:inherit;font-weight:600;color:var(--ink);background:transparent;height:44px;min-height:44px;max-height:140px;padding:11px 0;line-height:1.35;box-sizing:border-box;overflow-y:auto}
 .composer textarea::placeholder{color:var(--mut);font-weight:500}
 .crow{display:flex;flex-direction:column;gap:6px}
 .sq{width:46px;height:46px;border-radius:14px;border:2px solid var(--line);background:var(--soft);font-size:19px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
@@ -142,10 +143,10 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v50</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v51</span></div>
   <div style="display:flex;gap:6px">
-    <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
-    <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
+    <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
+    <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
     <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
   </div>
 </header>
@@ -153,11 +154,9 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 <main id="main">
   <section id="tab-svalka" class="tab">
     <div class="composer">
-      <textarea id="inText" rows="2" placeholder="Скинь мысль, дело, идею..."></textarea>
-      <div class="crow">
-        <button id="voiceBtn" class="sq" aria-label="Голосом"><img src="voice.png" alt=""></button>
-        <button id="addBtn" class="sq add" aria-label="Добавить">+</button>
-      </div>
+      <textarea id="inText" rows="1" placeholder="Скинь мысль, дело, идею..."></textarea>
+      <button id="voiceBtn" class="sq" aria-label="Голосом"><img src="voice.png" alt=""></button>
+      <button id="addBtn" class="sq add" aria-label="Добавить">+</button>
     </div>
     <div class="listhead"><span id="svalkaCount">Не разобрано</span><button class="link" data-dl="svalka">Скачать</button></div>
     <div class="wizhint" id="wizHint">Режим разборки: нажми на запись — пройдём по шагам Аллена.</div>
@@ -733,10 +732,10 @@ function startVoice(){
     r.onresult=function(ev){
       var t='';
       for(var i=0;i<ev.results.length;i++) t+=ev.results[i][0].transcript;
-      got=t; document.getElementById('inText').value=t;
+      got=t; document.getElementById('inText').value=t; fitComposer();
     };
     r.onerror=function(){ toast('Не расслышал — попробуй ещё'); };
-    r.onend=function(){ if(got.trim()){ addItem(got,'','voice'); document.getElementById('inText').value=''; toast('Записано. Нажми на текст, чтобы поправить'); } };
+    r.onend=function(){ if(got.trim()){ addItem(got,'','voice'); document.getElementById('inText').value=''; fitComposer(); toast('Записано. Нажми на текст, чтобы поправить'); } };
     r.start(); toast('Говори...');
   }catch(e){ toast('Голос не запустился'); }
 }
@@ -887,9 +886,15 @@ document.getElementById('wizModeBtn').addEventListener('click', function(){
   if(on) toast('Разборка: нажми на запись');
 });
 
+function fitComposer(){
+  var ta=document.getElementById('inText'); if(!ta) return;
+  var h = ta.value.trim() ? ta.scrollHeight : 44;
+  ta.style.height = Math.min(Math.max(h,44),140)+'px';
+}
+document.getElementById('inText').addEventListener('input', fitComposer);
 document.getElementById('addBtn').addEventListener('click', function(){
   var el=document.getElementById('inText');
-  if(addItem(el.value,'','app')){ el.value=''; el.focus(); }
+  if(addItem(el.value,'','app')){ el.value=''; el.focus(); fitComposer(); }
 });
 document.getElementById('voiceBtn').addEventListener('click', startVoice);
 document.getElementById('copyDofa').addEventListener('click', copyDofa);
