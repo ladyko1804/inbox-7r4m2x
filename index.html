@@ -143,7 +143,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v52</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v53</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -913,10 +913,21 @@ document.getElementById('sheetHint').addEventListener('click', function(e){
   if(e.target.id==='sheetHint') e.target.classList.remove('open');
 });
 document.getElementById('backupBtn').addEventListener('click', function(){
+  var d=new Date(),p=function(n){return (n<10?'0':'')+n;};
+  var name='Свалка_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.json';
+  var txt=JSON.stringify(S);
+  if(window.showSaveFilePicker){
+    try{
+      window.showSaveFilePicker({suggestedName:name,types:[{description:'JSON',accept:{'application/json':['.json']}}]})
+        .then(function(h){return h.createWritable();})
+        .then(function(w){return w.write(txt).then(function(){return w.close();});})
+        .then(function(){toast('Копия сохранена: '+name);})
+        .catch(function(){});
+      return;
+    }catch(e){}
+  }
   try{
-    var d=new Date(),p=function(n){return (n<10?'0':'')+n;};
-    var name='Свалка_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.json';
-    var b=new Blob([JSON.stringify(S)],{type:'application/json'});
+    var b=new Blob([txt],{type:'application/json'});
     var a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=name;
     document.body.appendChild(a);a.click();
