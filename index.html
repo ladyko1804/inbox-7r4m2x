@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v45 -->
+<!-- версия v46 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#DC5484">
 <link rel="manifest" href="manifest.json">
@@ -80,12 +80,20 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .pbar{height:12px;border-radius:999px;background:var(--grey);border:2px solid var(--line);overflow:hidden;margin:6px 0 5px}
 .pbar i{display:block;height:100%;background:#6CB33F;width:0;transition:width .2s}
 .ppct{font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px}
-.pstep{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(232,144,169,.35)}
+.pstep{padding:9px 0;border-bottom:1px solid rgba(232,144,169,.35)}
+.prow{display:flex;align-items:center;gap:10px}
 .pstep .chk{flex:0 0 28px;width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:#fff;font-size:16px;line-height:1;cursor:pointer;color:#3F7A1E;padding:0}
-.pstep.done .chk{background:#EAF7DF;border-color:#6CB33F}
-.pstep .ptext{flex:1;font-size:14px;font-weight:600;color:var(--ink);word-break:break-word}
-.pstep.done .ptext{text-decoration:line-through;opacity:.55}
-.pstep .pdel{border:0;background:none;color:var(--mut);font-size:15px;cursor:pointer;padding:6px 4px}
+.pstep.done>.prow .chk{background:#EAF7DF;border-color:#6CB33F}
+.prow .ptext,.psub .ptext{flex:1;font-size:14px;font-weight:600;color:var(--ink);word-break:break-word}
+.pstep.done>.prow .ptext{text-decoration:line-through;opacity:.55}
+.pstep .pdel,.psub .pdel{border:0;background:none;color:var(--mut);font-size:15px;cursor:pointer;padding:6px 4px}
+.psubs{margin:2px 0 0 38px;display:flex;flex-direction:column}
+.psub{display:flex;align-items:center;gap:9px;padding:5px 0}
+.psub .ptext{font-size:13px;font-weight:600}
+.psub.done .ptext{text-decoration:line-through;opacity:.5}
+.psub .chk{flex:0 0 22px;width:22px;height:22px;border-radius:7px;font-size:13px;border-width:2px}
+.psub.done .chk{background:#EAF7DF;border-color:#6CB33F}
+.psubadd{border:0;background:none;color:var(--acc);font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer;padding:6px 0}
 #list-proekt .card{touch-action:pan-y}
 .card.dragging{opacity:1;box-shadow:0 12px 26px rgba(0,0,0,.25),0 0 0 2px var(--acc);position:relative;z-index:9;touch-action:none;cursor:grabbing;background:#fff!important;transition:none}
 .ctext a.lnk{color:var(--acc);text-decoration:underline;word-break:break-all}
@@ -131,7 +139,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v45</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v46</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -558,15 +566,20 @@ function saveEdit(){
 }
 
 function stepsOf(it){ return (it&&it.steps)?it.steps:[]; }
-var projId=null;
+var projId=null, subAddFor=null;
 function openProj(id){
   var it=findItem(id); if(!it) return;
-  projId=id;
+  projId=id; subAddFor=null;
   document.getElementById('projNew').value='';
   renderProj();
   document.getElementById('sheetProj').classList.add('open');
 }
-function closeProj(){ document.getElementById('sheetProj').classList.remove('open'); projId=null; }
+function closeProj(){ document.getElementById('sheetProj').classList.remove('open'); projId=null; subAddFor=null; }
+function findStep(it, sid){
+  var st=(it&&it.steps)||[];
+  for(var i=0;i<st.length;i++) if(st[i].id===sid) return st[i];
+  return null;
+}
 function renderProj(){
   var it=findItem(projId); if(!it){ closeProj(); return; }
   document.getElementById('projTitle').textContent=it.text;
@@ -575,10 +588,24 @@ function renderProj(){
   document.getElementById('projFill').style.width=pct+'%';
   document.getElementById('projPct').textContent=st.length?('Сделано '+done+' из '+st.length+' · '+pct+'%'):'Шагов пока нет — добавь первый';
   document.getElementById('projSteps').innerHTML=st.map(function(s){
+    var subs=(s.subs||[]);
+    var subHTML=subs.map(function(x){
+      return '<div class="psub'+(x.done?' done':'')+'">'+
+        '<button type="button" class="chk" data-stog="'+esc(x.id)+'" data-parent="'+esc(s.id)+'" aria-label="Подпункт готов">'+(x.done?'✓':'')+'</button>'+
+        '<div class="ptext">'+esc(x.text)+'</div>'+
+        '<button type="button" class="pdel" data-sdel="'+esc(x.id)+'" data-parent="'+esc(s.id)+'" aria-label="Удалить подпункт">✕</button></div>';
+    }).join('');
+    var addHTML = (subAddFor===s.id)
+      ? '<div class="dlrow" style="margin:6px 0 4px"><input id="subNew" class="winput" placeholder="подпункт" style="margin-bottom:0"><button type="button" class="wbtn" data-subaddok="'+esc(s.id)+'" style="flex:0 0 62px;padding:8px 4px;font-size:13px">+</button></div>'
+      : '<button type="button" class="psubadd" data-sadd="'+esc(s.id)+'">+ подпункт</button>';
     return '<div class="pstep'+(s.done?' done':'')+'">'+
-      '<button type="button" class="chk" data-ptog="'+esc(s.id)+'" aria-label="Готово">'+(s.done?'✓':'')+'</button>'+
-      '<div class="ptext">'+esc(s.text)+'</div>'+
-      '<button type="button" class="pdel" data-pdel="'+esc(s.id)+'" aria-label="Удалить шаг">✕</button></div>';
+      '<div class="prow">'+
+        '<button type="button" class="chk" data-ptog="'+esc(s.id)+'" aria-label="Готово">'+(s.done?'✓':'')+'</button>'+
+        '<div class="ptext">'+esc(s.text)+'</div>'+
+        '<button type="button" class="pdel" data-pdel="'+esc(s.id)+'" aria-label="Удалить шаг">✕</button>'+
+      '</div>'+
+      '<div class="psubs">'+subHTML+addHTML+'</div>'+
+    '</div>';
   }).join('');
 }
 function projAddStep(){
@@ -586,18 +613,29 @@ function projAddStep(){
   var inp=document.getElementById('projNew'), v=(inp.value||'').trim();
   if(!v) return;
   if(!it.steps) it.steps=[];
-  it.steps.push({id:'s'+Date.now()+Math.floor(Math.random()*900+100), text:v, done:0});
+  it.steps.push({id:'s'+Date.now()+Math.floor(Math.random()*900+100), text:v, done:0, subs:[]});
   it.upd=Date.now();
   inp.value=''; save(); render(); renderProj();
   try{ inp.focus(); }catch(e){}
+}
+function projAddSub(){
+  var it=findItem(projId); if(!it||!subAddFor) return;
+  var step=findStep(it, subAddFor); if(!step) return;
+  var inp=document.getElementById('subNew'), v=inp?(inp.value||'').trim():'';
+  if(!v) return;
+  if(!step.subs) step.subs=[];
+  step.subs.push({id:'b'+Date.now()+Math.floor(Math.random()*900+100), text:v, done:0});
+  it.upd=Date.now();
+  save(); renderProj();
+  try{ var el=document.getElementById('subNew'); if(el) el.focus(); }catch(e){}
 }
 document.getElementById('projAdd').addEventListener('click', projAddStep);
 document.getElementById('projNew').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); projAddStep(); } });
 document.getElementById('projClose').addEventListener('click', closeProj);
 document.getElementById('sheetProj').addEventListener('click', function(e){ if(e.target.id==='sheetProj') closeProj(); });
 document.getElementById('projSteps').addEventListener('click', function(e){
-  var pd=e.target.closest('[data-pdel]');
   var it=findItem(projId); if(!it) return;
+  var pd=e.target.closest('[data-pdel]');
   if(pd){
     var sid=pd.getAttribute('data-pdel');
     it.steps=(it.steps||[]).filter(function(x){ return x.id!==sid; });
@@ -609,6 +647,28 @@ document.getElementById('projSteps').addEventListener('click', function(e){
     (it.steps||[]).forEach(function(x){ if(x.id===tid) x.done=x.done?0:1; });
     it.upd=Date.now(); save(); render(); renderProj(); return;
   }
+  var sd=e.target.closest('[data-sdel]');
+  if(sd){
+    var st0=findStep(it, sd.getAttribute('data-parent'));
+    if(st0){ st0.subs=(st0.subs||[]).filter(function(x){ return x.id!==sd.getAttribute('data-sdel'); });
+      it.upd=Date.now(); save(); renderProj(); }
+    return;
+  }
+  var stog=e.target.closest('[data-stog]');
+  if(stog){
+    var st1=findStep(it, stog.getAttribute('data-parent'));
+    if(st1){ (st1.subs||[]).forEach(function(x){ if(x.id===stog.getAttribute('data-stog')) x.done=x.done?0:1; });
+      it.upd=Date.now(); save(); renderProj(); }
+    return;
+  }
+  var sadd=e.target.closest('[data-sadd]');
+  if(sadd){ subAddFor=sadd.getAttribute('data-sadd'); renderProj();
+    try{ var ni=document.getElementById('subNew'); if(ni) ni.focus(); }catch(err){} return; }
+  var sok=e.target.closest('[data-subaddok]');
+  if(sok){ subAddFor=sok.getAttribute('data-subaddok'); projAddSub(); return; }
+});
+document.getElementById('projSteps').addEventListener('keydown', function(e){
+  if(e.key==='Enter' && e.target && e.target.id==='subNew'){ e.preventDefault(); projAddSub(); }
 });
 
 function renderTrash(){
