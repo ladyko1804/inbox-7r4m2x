@@ -143,10 +143,11 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v51</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v52</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
+    <button id="backupBtn" class="iconbtn" aria-label="Копия">💾</button>
     <button id="trashBtn" class="iconbtn" aria-label="Корзина">🗑</button>
   </div>
 </header>
@@ -910,6 +911,18 @@ document.getElementById('hintClose').addEventListener('click', function(){
 });
 document.getElementById('sheetHint').addEventListener('click', function(e){
   if(e.target.id==='sheetHint') e.target.classList.remove('open');
+});
+document.getElementById('backupBtn').addEventListener('click', function(){
+  try{
+    var d=new Date(),p=function(n){return (n<10?'0':'')+n;};
+    var name='Свалка_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.json';
+    var b=new Blob([JSON.stringify(S)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download=name;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+    toast('Копия сохранена: '+name);
+  }catch(e){ toast('Не удалось сохранить копию'); }
 });
 document.getElementById('trashBtn').addEventListener('click', function(){
   renderTrash(); document.getElementById('sheetTrash').classList.add('open');
