@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v46 -->
+<!-- версия v47 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#DC5484">
 <link rel="manifest" href="manifest.json">
@@ -95,6 +95,7 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .psub.done .chk{background:#EAF7DF;border-color:#6CB33F}
 .psubadd{border:0;background:none;color:var(--acc);font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer;padding:6px 0}
 #list-proekt .card{touch-action:pan-y}
+#list-proekt .card.inprog{background:#F1FAEA;border-color:#9CCF72}
 .card.dragging{opacity:1;box-shadow:0 12px 26px rgba(0,0,0,.25),0 0 0 2px var(--acc);position:relative;z-index:9;touch-action:none;cursor:grabbing;background:#fff!important;transition:none}
 .ctext a.lnk{color:var(--acc);text-decoration:underline;word-break:break-all}
 #editSave{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -139,7 +140,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v46</span></div></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><div><b>Свалка</b><span>всё, что пришло в голову · v47</span></div></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить">⟳</button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка">?</button>
@@ -449,7 +450,8 @@ function byKind(k){
 }
 
 function cardHTML(i){
-  var h='<div class="card'+(i.money==='yes'?' hasmoney':'')+'" data-id="'+esc(i.id)+'">';
+  var inProg=(i.kind==='proekt' && (i.steps||[]).length>0);
+  var h='<div class="card'+(i.money==='yes'?' hasmoney':'')+(inProg?' inprog':'')+'" data-id="'+esc(i.id)+'">';
   h+='<button class="delx" data-del="'+esc(i.id)+'" aria-label="Удалить">✕</button>';
   h+='<div class="ctext" data-edit="'+esc(i.id)+'">'+linkify(esc(i.text))+'</div>';
   h+='<div class="cmeta">'+metaLine(i)+'</div>';
