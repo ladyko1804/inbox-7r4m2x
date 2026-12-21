@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v54 -->
+<!-- версия v55 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#DC5484">
 <link rel="manifest" href="manifest.json">
@@ -82,6 +82,11 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .abtn{margin-top:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .ansprev{margin-top:8px;background:var(--grey);border-left:4px solid #6CB33F;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--ink);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .athought{background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px;white-space:pre-wrap;word-break:break-word}
+.ansbox{margin-top:8px;background:var(--grey);border-left:4px solid #6CB33F;border-radius:10px;padding:8px 10px;cursor:pointer}
+.ansbox .ansprev{margin:0;background:none;border:0;border-radius:0;padding:0}
+.ansmore{font-size:11px;font-weight:800;color:#3F7A1E;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+#sheetRead .box{height:100vh;max-height:100vh;border-radius:0;display:flex;flex-direction:column}
+#sheetRead .aread{flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:15.5px;line-height:1.45;color:var(--ink);font-weight:600;background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:12px;-webkit-overflow-scrolling:touch}
 #ansText{width:100%;min-height:150px;max-height:42vh;border:2px solid var(--line);border-radius:12px;background:var(--grey);color:var(--ink);font:inherit;font-weight:600;padding:10px;outline:0;resize:vertical}
 .pbtn{margin-top:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .pbar{height:12px;border-radius:999px;background:var(--grey);border:2px solid var(--line);overflow:hidden;margin:6px 0 5px}
@@ -147,7 +152,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v54</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v55</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -251,6 +256,18 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
     <p class="hintp">Приоритет разбирай отдельным ритуалом, раз в неделю (или месяц): три вопроса — двигает ли это цель месяца, есть ли на это деньги и часы, если не сейчас, то когда примерно.</p>
     <p class="hintp">Правило 10 секунд: если ответа нет — значит «когда-нибудь». Думанье до паралича — это не решение, а его имитация.</p>
     <div class="toolrow" style="margin-top:10px"><button id="hintClose">Закрыть</button></div>
+  </div>
+</div>
+
+<div id="sheetRead" class="sheet">
+  <div class="box">
+    <h3>Ответ</h3>
+    <div class="athought" id="readThought"></div>
+    <div class="aread" id="readText"></div>
+    <div class="toolrow" style="margin-top:10px">
+      <button id="readEdit">Редактировать</button>
+      <button id="readClose">Закрыть</button>
+    </div>
   </div>
 </div>
 
@@ -478,7 +495,7 @@ function cardHTML(i){
     h+='<button type="button" class="pbtn" data-proj="'+esc(i.id)+'">Шаги'+(st.length?(' · '+dn+' из '+st.length):'')+'</button>';
   }
   if(i.kind==='mysl'){
-    if(i.ans) h+='<div class="ansprev" data-ans="'+esc(i.id)+'">'+esc(i.ans)+'</div>';
+    if(i.ans) h+='<div class="ansbox" data-read="'+esc(i.id)+'"><div class="ansprev">'+esc(i.ans)+'</div><div class="ansmore">Прочитать целиком</div></div>';
     else h+='<button type="button" class="abtn" data-ans="'+esc(i.id)+'">Ответ</button>';
   }
   if(i.money==='yes') h+='<span class="coin" title="нужны деньги">🪙</span>';
@@ -700,7 +717,19 @@ document.getElementById('projSteps').addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target && e.target.id==='subNew'){ e.preventDefault(); projAddSub(); }
 });
 
-var ansId=null;
+var ansId=null, readId=null;
+function openRead(id){
+  var it=findItem(id); if(!it) return;
+  readId=id;
+  document.getElementById('readThought').textContent=it.text;
+  document.getElementById('readText').textContent=it.ans||'';
+  document.getElementById('sheetRead').classList.add('open');
+  var box=document.getElementById('readText'); if(box) box.scrollTop=0;
+}
+function closeRead(){ document.getElementById('sheetRead').classList.remove('open'); readId=null; }
+document.getElementById('readClose').addEventListener('click', closeRead);
+document.getElementById('sheetRead').addEventListener('click', function(e){ if(e.target.id==='sheetRead') closeRead(); });
+document.getElementById('readEdit').addEventListener('click', function(){ var id=readId; closeRead(); if(id) openAns(id); });
 function openAns(id){
   var it=findItem(id); if(!it) return;
   ansId=id;
@@ -1073,6 +1102,8 @@ document.getElementById('main').addEventListener('click', function(e){
   if(e.target.closest('a.lnk')) return;
   var pb=e.target.closest('[data-proj]');
   if(pb){ openProj(pb.getAttribute('data-proj')); return; }
+  var rb=e.target.closest('[data-read]');
+  if(rb){ openRead(rb.getAttribute('data-read')); return; }
   var ab=e.target.closest('[data-ans]');
   if(ab){ openAns(ab.getAttribute('data-ans')); return; }
   var card=e.target.closest('.card');
