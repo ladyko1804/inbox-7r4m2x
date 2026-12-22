@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<!-- версия v55 -->
+<!-- версия v58 -->
 <title>Свалка — входящие мысли</title>
 <meta name="theme-color" content="#DC5484">
 <link rel="manifest" href="manifest.json">
@@ -82,6 +82,9 @@ nav#nav button.on{background:var(--soft);color:var(--acc)}
 .abtn{margin-top:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .ansprev{margin-top:8px;background:var(--grey);border-left:4px solid #6CB33F;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--ink);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .athought{background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px;white-space:pre-wrap;word-break:break-word}
+.ptrow{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(232,144,169,.35)}
+.ptrow .ptext{flex:1;font-size:14px;font-weight:600;color:var(--ink);word-break:break-word;white-space:pre-wrap}
+.ptrow .pdel{border:0;background:none;color:var(--mut);font-size:15px;cursor:pointer;padding:4px 2px}
 .ansbox{margin-top:8px;background:var(--grey);border-left:4px solid #6CB33F;border-radius:10px;padding:8px 10px;cursor:pointer}
 .ansbox .ansprev{margin:0;background:none;border:0;border-radius:0;padding:0}
 .ansmore{font-size:11px;font-weight:800;color:#3F7A1E;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
@@ -152,7 +155,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v55</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v58</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -256,6 +259,18 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
     <p class="hintp">Приоритет разбирай отдельным ритуалом, раз в неделю (или месяц): три вопроса — двигает ли это цель месяца, есть ли на это деньги и часы, если не сейчас, то когда примерно.</p>
     <p class="hintp">Правило 10 секунд: если ответа нет — значит «когда-нибудь». Думанье до паралича — это не решение, а его имитация.</p>
     <div class="toolrow" style="margin-top:10px"><button id="hintClose">Закрыть</button></div>
+  </div>
+</div>
+
+<div id="sheetPts" class="sheet">
+  <div class="box">
+    <h3 id="ptsTitle"></h3>
+    <div id="ptsList"></div>
+    <div class="dlrow" style="margin-top:10px">
+      <input id="ptNew" class="winput" placeholder="вариант, пункт или мысль" style="margin-bottom:0">
+      <button type="button" class="wbtn" id="ptAdd" style="flex:0 0 86px;padding:10px 8px">+</button>
+    </div>
+    <div class="toolrow" style="margin-top:10px"><button id="ptsClose">Закрыть</button></div>
   </div>
 </div>
 
@@ -498,6 +513,10 @@ function cardHTML(i){
     if(i.ans) h+='<div class="ansbox" data-read="'+esc(i.id)+'"><div class="ansprev">'+esc(i.ans)+'</div><div class="ansmore">Прочитать целиком</div></div>';
     else h+='<button type="button" class="abtn" data-ans="'+esc(i.id)+'">Ответ</button>';
   }
+  if(i.kind==='ideya'){
+    var pn=(i.points||[]).length;
+    h+='<button type="button" class="pbtn" data-pts="'+esc(i.id)+'">Пункты'+(pn?(' · '+pn):'')+'</button>';
+  }
   if(i.money==='yes') h+='<span class="coin" title="нужны деньги">🪙</span>';
   h+='</div>';
   return h;
@@ -563,24 +582,41 @@ function findItem(id){
   for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i];
   return null;
 }
-var EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:'',money:''};
+var EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:'',kindsOpen:true,money:'',moneyOpen:true};
 var EDIT_KINDS=['delo','ideya','mysl','proekt','kogda','wish'];
 function renderEditPick(){ document.getElementById('editSpheres').innerHTML=pickHTML(EDIT)+(EDIT.sphere?'':'<div class="wnote">Выбери сферу — покажу её группы.</div>'); }
 function renderEditMoney(){
-  document.getElementById('editMoney').innerHTML='<div class="wrads wmoney">'+
-    '<button type="button" class="wrad'+(EDIT.money==='yes'?' on':'')+'" data-em="yes"><span class="rd"></span>Да</button>'+
-    '<button type="button" class="wrad'+(EDIT.money==='no'?' on':'')+'" data-em="no"><span class="rd"></span>Нет</button>'+
-  '</div>';
+  var rows='';
+  if(EDIT.moneyOpen){
+    rows='<button type="button" class="wrad'+(EDIT.money==='yes'?' on':'')+'" data-em="yes"><span class="rd"></span>Да'+(EDIT.money==='yes'?'<span class="chev">▾</span>':'')+'</button>'+
+      '<button type="button" class="wrad'+(EDIT.money==='no'?' on':'')+'" data-em="no"><span class="rd"></span>Нет'+(EDIT.money==='no'?'<span class="chev">▾</span>':'')+'</button>';
+  } else if(EDIT.money){
+    rows='<button type="button" class="wrad on" data-em="'+EDIT.money+'"><span class="rd"></span>'+(EDIT.money==='yes'?'Да':'Нет')+'<span class="chev">▸</span></button>';
+  } else {
+    rows='<button type="button" class="wrad" data-em="yes"><span class="rd"></span>Да</button>'+
+      '<button type="button" class="wrad" data-em="no"><span class="rd"></span>Нет</button>';
+  }
+  document.getElementById('editMoney').innerHTML='<div class="wrads wmoney">'+rows+'</div>';
 }
 function renderEditKinds(){
-  document.getElementById('editKinds').innerHTML='<div class="wrads">'+EDIT_KINDS.map(function(k){
-    return '<button type="button" class="wrad'+(EDIT.kind===k?' on':'')+'" data-ekind="'+k+'"><span class="rd"></span>'+KIND_NAME[k]+'</button>';
-  }).join('')+'</div>';
+  var rows='';
+  if(EDIT.kindsOpen){
+    rows=EDIT_KINDS.map(function(k){
+      return '<button type="button" class="wrad'+(EDIT.kind===k?' on':'')+'" data-ekind="'+k+'"><span class="rd"></span>'+KIND_NAME[k]+(EDIT.kind===k?'<span class="chev">▾</span>':'')+'</button>';
+    }).join('');
+  } else if(EDIT.kind){
+    rows='<button type="button" class="wrad on" data-ekind="'+EDIT.kind+'"><span class="rd"></span>'+KIND_NAME[EDIT.kind]+'<span class="chev">▸</span></button>';
+  } else {
+    rows=EDIT_KINDS.map(function(k){
+      return '<button type="button" class="wrad" data-ekind="'+k+'"><span class="rd"></span>'+KIND_NAME[k]+'</button>';
+    }).join('');
+  }
+  document.getElementById('editKinds').innerHTML='<div class="wrads">'+rows+'</div>';
 }
 function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
-  EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||'',money:it.money||''};
+  EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||'',kindsOpen:!it.kind,money:it.money||'',moneyOpen:!it.money};
   document.getElementById('editText').value=it.text;
   document.getElementById('editDeadline').value=it.deadline||'';
   renderEditKinds(); renderEditPick(); renderEditMoney();
@@ -715,6 +751,48 @@ document.getElementById('projSteps').addEventListener('click', function(e){
 });
 document.getElementById('projSteps').addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target && e.target.id==='subNew'){ e.preventDefault(); projAddSub(); }
+});
+
+var ptsId=null;
+function openPts(id){
+  var it=findItem(id); if(!it) return;
+  ptsId=id;
+  document.getElementById('ptNew').value='';
+  renderPts();
+  document.getElementById('sheetPts').classList.add('open');
+}
+function closePts(){ document.getElementById('sheetPts').classList.remove('open'); ptsId=null; }
+function renderPts(){
+  var it=findItem(ptsId); if(!it){ closePts(); return; }
+  document.getElementById('ptsTitle').textContent=it.text;
+  var arr=(it.points||[]);
+  document.getElementById('ptsList').innerHTML = arr.length
+    ? arr.map(function(x){
+        return '<div class="ptrow"><div class="ptext">'+esc(x.text)+'</div>'+
+          '<button type="button" class="pdel" data-ptdel="'+esc(x.id)+'" aria-label="Удалить пункт">✕</button></div>';
+      }).join('')
+    : '<div class="wnote">Пока пусто — запиши первый вариант или мысль.</div>';
+}
+function ptsAdd(){
+  var it=findItem(ptsId); if(!it) return;
+  var inp=document.getElementById('ptNew'), v=(inp.value||'').trim();
+  if(!v) return;
+  if(!it.points) it.points=[];
+  it.points.push({id:'v'+Date.now()+Math.floor(Math.random()*900+100), text:v});
+  it.upd=Date.now();
+  inp.value=''; save(); render(); renderPts();
+  try{ inp.focus(); }catch(e){}
+}
+document.getElementById('ptAdd').addEventListener('click', ptsAdd);
+document.getElementById('ptNew').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); ptsAdd(); } });
+document.getElementById('ptsClose').addEventListener('click', closePts);
+document.getElementById('sheetPts').addEventListener('click', function(e){ if(e.target.id==='sheetPts') closePts(); });
+document.getElementById('ptsList').addEventListener('click', function(e){
+  var d=e.target.closest('[data-ptdel]'); if(!d) return;
+  var it=findItem(ptsId); if(!it) return;
+  var id=d.getAttribute('data-ptdel');
+  it.points=(it.points||[]).filter(function(x){ return x.id!==id; });
+  it.upd=Date.now(); save(); render(); renderPts();
 });
 
 var ansId=null, readId=null;
@@ -1012,10 +1090,18 @@ document.getElementById('editSave').addEventListener('click', saveEdit);
 document.getElementById('editSpheres').addEventListener('click', function(e){ pickClick(EDIT, e, renderEditPick); });
 document.getElementById('editMoney').addEventListener('click', function(e){
   var b=e.target.closest('[data-em]'); if(!b) return;
-  var v=b.getAttribute('data-em'); EDIT.money=(EDIT.money===v)?'':v;
+  var v=b.getAttribute('data-em');
+  if(EDIT.moneyOpen){ EDIT.money=v; EDIT.moneyOpen=false; }
+  else { EDIT.moneyOpen=true; }
   renderEditMoney();
 });
-document.getElementById('editKinds').addEventListener('click', function(e){ var b=e.target.closest('[data-ekind]'); if(!b) return; var k=b.getAttribute('data-ekind'); EDIT.kind=(EDIT.kind===k)?'':k; renderEditKinds(); });
+document.getElementById('editKinds').addEventListener('click', function(e){
+  var b=e.target.closest('[data-ekind]'); if(!b) return;
+  var k=b.getAttribute('data-ekind');
+  if(EDIT.kindsOpen){ EDIT.kind=k; EDIT.kindsOpen=false; }
+  else { EDIT.kindsOpen=true; }
+  renderEditKinds();
+});
 document.getElementById('editNoDate').addEventListener('click', function(){ document.getElementById('editDeadline').value=''; });
 document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
 document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit') e.target.classList.remove('open'); });
@@ -1102,6 +1188,8 @@ document.getElementById('main').addEventListener('click', function(e){
   if(e.target.closest('a.lnk')) return;
   var pb=e.target.closest('[data-proj]');
   if(pb){ openProj(pb.getAttribute('data-proj')); return; }
+  var ptb=e.target.closest('[data-pts]');
+  if(ptb){ openPts(ptb.getAttribute('data-pts')); return; }
   var rb=e.target.closest('[data-read]');
   if(rb){ openRead(rb.getAttribute('data-read')); return; }
   var ab=e.target.closest('[data-ans]');
