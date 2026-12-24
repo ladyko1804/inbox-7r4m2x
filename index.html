@@ -1048,10 +1048,14 @@ document.getElementById('addBtn').addEventListener('click', function(){
 });
 document.getElementById('voiceBtn').addEventListener('click', startVoice);
 document.getElementById('copyDofa').addEventListener('click', copyDofa);
-document.getElementById('refBtn').addEventListener('click', function(){
-  try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){ navigator.serviceWorker.getRegistration().then(function(r){ if(r&&r.update) r.update(); }); } }catch(e){}
-  location.replace(location.pathname+'?u='+Date.now());
-});
+/* принудительное обновление: сброс кэшей + перезагрузка */
+async function hardReload(){
+  try{ if("serviceWorker" in navigator){ var rs=await navigator.serviceWorker.getRegistrations(); for(var i=0;i<rs.length;i++){ try{ await rs[i].update(); }catch(e){} } } }catch(e){}
+  try{ if(window.caches&&caches.keys){ var ks=await caches.keys(); for(var j=0;j<ks.length;j++){ try{ await caches.delete(ks[j]); }catch(e){} } } }catch(e){}
+  location.replace(location.pathname+(location.search?'&':'?')+'u='+Date.now());
+}
+
+document.getElementById('refBtn').addEventListener('click', function(){ hardReload(); });
 document.getElementById('hintBtn').addEventListener('click', function(){
   document.getElementById('sheetHint').classList.add('open');
 });
