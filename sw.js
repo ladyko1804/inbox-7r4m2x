@@ -1,5 +1,5 @@
-var CACHE='svalka-v61';
-var FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./inbox.json','./sound2.mp3','./voice.png'];
+var CACHE='svalka-v62';
+var FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./inbox.json','./sound2.mp3','./voice.png','./pig.gif'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES).catch(function(){}); }));
   self.skipWaiting();
