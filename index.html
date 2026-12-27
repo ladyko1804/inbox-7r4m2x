@@ -168,7 +168,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v65</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v66</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -468,6 +468,7 @@ function pickHTML(st){
 }
 function pickClick(st, e, rerender){
   var el;
+  var box=(e.currentTarget && e.currentTarget.querySelector) ? e.currentTarget : document;
   if((el=e.target.closest('[data-psp]'))){
     var sv=el.getAttribute('data-psp');
     if(st.listOpen){ if(st.sphere!==sv){ st.sub=''; st.adding=false; st.sphere=sv; } st.listOpen=false; }
@@ -487,12 +488,12 @@ function pickClick(st, e, rerender){
     var kd0=el.getAttribute('data-psubadd');
     if(kd0==='s' && !subSplit(st.sub||'').g) return true;
     st.adding=kd0; rerender();
-    var i0=document.querySelector('.picknew'); if(i0) try{ i0.focus(); }catch(_){}
+    var i0=box.querySelector('.picknew'); if(i0) try{ i0.focus(); }catch(_){}
     return true;
   }
   if((el=e.target.closest('[data-psubsave]'))){
     var kd=el.getAttribute('data-psubsave');
-    var inp=document.querySelector('.picknew'), nv=inp?(inp.value||'').trim():'';
+    var inp=box.querySelector('.picknew'), nv=inp?(inp.value||'').trim():'';
     st.adding=false;
     if(nv && st.sphere){
       var g0=subSplit(st.sub||'').g;
@@ -1198,8 +1199,8 @@ document.getElementById('editKinds').addEventListener('click', function(e){
   renderEditKinds();
 });
 document.getElementById('editNoDate').addEventListener('click', function(){ document.getElementById('editDeadline').value=''; });
-document.getElementById('editCancel').addEventListener('click', function(){ document.getElementById('sheetEdit').classList.remove('open'); });
-document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit') e.target.classList.remove('open'); });
+document.getElementById('editCancel').addEventListener('click', function(){ EDIT.adding=false; document.getElementById('sheetEdit').classList.remove('open'); });
+document.getElementById('sheetEdit').addEventListener('click', function(e){ if(e.target.id==='sheetEdit'){ EDIT.adding=false; e.target.classList.remove('open'); } });
 document.getElementById('trashClose').addEventListener('click', function(){
   document.getElementById('sheetTrash').classList.remove('open');
 });
