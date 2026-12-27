@@ -168,7 +168,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v68</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v69</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -545,11 +545,29 @@ function cardHTML(i){
 }
 
 function setIconBadge(n){
+  /* рабочий стол/ноутбук: числовой значок */
   try{
     if(navigator.setAppBadge){ if(n>0) navigator.setAppBadge(n).catch(function(){}); else if(navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); }
-    else if(navigator.clearAppBadge){ navigator.clearAppBadge().catch(function(){}); }
+  }catch(e){}
+  /* Android: число на иконке = число уведомлений, держим тихие уведомления по записям */
+  try{
+    if('Notification' in window && Notification.permission==='granted' && navigator.serviceWorker){
+      var list=byKind('svalka').map(function(i){ return {id:i.id, text:String(i.text||'').slice(0,180)}; });
+      navigator.serviceWorker.ready.then(function(reg){
+        var w=reg.active || navigator.serviceWorker.controller;
+        if(w) w.postMessage({type:'svalka-badge', items:list});
+      }).catch(function(){});
+    }
   }catch(e){}
 }
+function askNotifyOnce(){
+  try{
+    if('Notification' in window && Notification.permission==='default'){
+      Notification.requestPermission().then(function(){ render(); }).catch(function(){});
+    }
+  }catch(e){}
+}
+document.addEventListener('click', askNotifyOnce, { once:true });
 var infoQ='';
 function renderList(kind, elId, emptyText){
   var arr=byKind(kind), el=document.getElementById(elId);
