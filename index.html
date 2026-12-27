@@ -168,7 +168,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v67</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v68</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -544,6 +544,12 @@ function cardHTML(i){
   return h;
 }
 
+function setIconBadge(n){
+  try{
+    if(navigator.setAppBadge){ if(n>0) navigator.setAppBadge(n).catch(function(){}); else if(navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); }
+    else if(navigator.clearAppBadge){ navigator.clearAppBadge().catch(function(){}); }
+  }catch(e){}
+}
 var infoQ='';
 function renderList(kind, elId, emptyText){
   var arr=byKind(kind), el=document.getElementById(elId);
@@ -591,6 +597,7 @@ function render(){
   renderList('wish','list-wish','Пока пусто. Сюда — то, что хочется купить.');
   var n=byKind('svalka').length;
   document.getElementById('svalkaCount').textContent='Не разобрано: '+n;
+  setIconBadge(n);
   document.querySelectorAll('nav#nav button').forEach(function(b){
     b.classList.toggle('on', b.getAttribute('data-tab')===tab);
   });
