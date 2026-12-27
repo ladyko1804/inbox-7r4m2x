@@ -55,6 +55,7 @@ main{padding:12px 12px 150px;max-width:640px;margin:0 auto}
 .empty{color:var(--onbg);text-align:center;padding:28px 10px;font-size:14px;font-weight:600}
 .toolrow{display:flex;gap:8px;margin:0 0 10px}
 .toolrow button{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.toolrow button.addnew{flex:0 0 auto;background:var(--add);border-color:#6FAF3E;color:var(--add-ink);padding:11px 16px}
 nav#nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#fff;border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
 nav#nav button{min-width:0;height:54px;border:0;background:none;font:inherit;font-size:9px;line-height:1.1;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border-radius:14px;cursor:pointer;white-space:nowrap}
 nav#nav button span{display:flex;align-items:center;justify-content:center;height:22px;font-size:18px;line-height:1}
@@ -167,7 +168,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v62</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v63</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -204,17 +205,17 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
   </section>
 
   <section id="tab-ideya" class="tab" hidden>
-    <div class="toolrow"><button data-dl="ideya">Скачать идеи</button></div>
+    <div class="toolrow"><button class="addnew" data-new="ideya">+ добавить</button><button data-dl="ideya">Скачать идеи</button></div>
     <div id="list-ideya" class="list"></div>
   </section>
 
   <section id="tab-mysl" class="tab" hidden>
-    <div class="toolrow"><button data-dl="mysl">Скачать мысли</button></div>
+    <div class="toolrow"><button class="addnew" data-new="mysl">+ добавить</button><button data-dl="mysl">Скачать мысли</button></div>
     <div id="list-mysl" class="list"></div>
   </section>
 
   <section id="tab-proekt" class="tab" hidden>
-    <div class="toolrow"><button data-dl="proekt">Скачать проекты</button></div>
+    <div class="toolrow"><button class="addnew" data-new="proekt">+ добавить</button><button data-dl="proekt">Скачать проекты</button></div>
     <div id="list-proekt" class="list"></div>
   </section>
 
@@ -251,7 +252,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 
 <div id="sheetEdit" class="sheet">
   <div class="box">
-    <h3>Изменить запись</h3>
+    <h3 id="editTitle">Изменить запись</h3>
     <textarea id="editText" rows="4"></textarea>
     <div class="lbl">Что это</div>
     <div id="editKinds"></div>
@@ -661,8 +662,19 @@ function openEdit(id){
   var it=findItem(id); if(!it) return;
   editId=id;
   EDIT={sphere:it.sphere||'',sub:it.sub||'',listOpen:!it.sphere,adding:false,kind:it.kind||'',kindsOpen:!it.kind,money:it.money||'',moneyOpen:!it.money};
+  document.getElementById('editTitle').textContent='Изменить запись';
   document.getElementById('editText').value=it.text;
   document.getElementById('editDeadline').value=it.deadline||'';
+  renderEditKinds(); renderEditPick(); renderEditMoney();
+  document.getElementById('sheetEdit').classList.add('open');
+  setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
+}
+function openNew(kind){
+  editId=null;
+  EDIT={sphere:'',sub:'',listOpen:true,adding:false,kind:kind||'',kindsOpen:!kind,money:'',moneyOpen:true};
+  document.getElementById('editTitle').textContent=({delo:'Новое дело',ideya:'Новая идея',mysl:'Новая мысль',proekt:'Новый проект',kogda:'В «Потом»',wish:'В «Хочу»'})[kind]||'Добавить запись';
+  document.getElementById('editText').value='';
+  document.getElementById('editDeadline').value='';
   renderEditKinds(); renderEditPick(); renderEditMoney();
   document.getElementById('sheetEdit').classList.add('open');
   setTimeout(function(){ try{ document.getElementById('editText').focus(); }catch(e){} },120);
@@ -671,6 +683,16 @@ function saveEdit(){
   var t=document.getElementById('editText').value.trim();
   if(!t){ toast('Текст пустой'); return; }
   var it=findItem(editId), wasKind=it?it.kind:'';
+  if(!it){
+    var ni={id:uid(), text:t, kind:EDIT.kind||'', sphere:EDIT.sphere||'', sub:EDIT.sub||'',
+      money:EDIT.money||'', deadline:document.getElementById('editDeadline').value||'',
+      created:Date.now(), upd:Date.now(), src:'app', del:0};
+    S.items.unshift(ni);
+    save(); render();
+    document.getElementById('sheetEdit').classList.remove('open');
+    toast('→ '+({delo:'Дела',ideya:'Идеи',mysl:'Мысли',proekt:'Проекты',kogda:'Потом',wish:'Хочу'})[ni.kind]||'Добавлено');
+    return;
+  }
   if(it){
     it.text=t;
     it.sphere=EDIT.sphere||'';
@@ -1251,6 +1273,8 @@ document.getElementById('main').addEventListener('click', function(e){
   var d=e.target.closest('[data-dl]');
   if(d){ dlKind(d.getAttribute('data-dl')); return; }
   if(e.target.closest('a.lnk')) return;
+  var nb=e.target.closest('[data-new]');
+  if(nb){ openNew(nb.getAttribute('data-new')); return; }
   var pb=e.target.closest('[data-proj]');
   if(pb){ openProj(pb.getAttribute('data-proj')); return; }
   var ptb=e.target.closest('[data-pts]');
