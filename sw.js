@@ -1,4 +1,4 @@
-var CACHE='svalka-v69';
+var CACHE='svalka-v70';
 var FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./inbox.json','./sound2.mp3','./voice.png','./pig.gif'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES).catch(function(){}); }));
@@ -59,7 +59,18 @@ self.addEventListener('message',function(e){
       });
       return chain;
     });
-  })());
+  })().then(function(){
+    return self.registration.getNotifications().then(function(ns){
+      var mine=ns.filter(function(n){ return n.tag && n.tag.indexOf('svalka-')===0; });
+      return self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(cl){
+        cl.forEach(function(c){ c.postMessage({type:'svalka-badge-reply', shown:mine.length, want:items.length}); });
+      });
+    });
+  }, function(err){
+    return self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(cl){
+      cl.forEach(function(c){ c.postMessage({type:'svalka-badge-reply', shown:-1, want:items.length, err:String(err).slice(0,120)}); });
+    });
+  }));
 });
 self.addEventListener('notificationclick',function(e){
   e.notification.close();
