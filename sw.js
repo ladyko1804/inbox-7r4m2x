@@ -1,4 +1,4 @@
-var CACHE='svalka-v68';
+var CACHE='svalka-v69';
 var FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./inbox.json','./sound2.mp3','./voice.png','./pig.gif'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES).catch(function(){}); }));
@@ -27,4 +27,44 @@ self.addEventListener('fetch',function(e){
       return caches.match(req).then(function(m){ return m || caches.match('./index.html'); });
     })
   );
+});
+
+/* значок на иконке приложения: Android рисует число уведомлений — держим по тихому уведомлению на запись */
+self.addEventListener('message',function(e){
+  var d=e.data||{};
+  if(d.type!=='svalka-badge') return;
+  var items=d.items||[];
+  e.waitUntil((function(){
+    return self.registration.getNotifications().then(function(ns){
+      ns.forEach(function(n){
+        if(n.tag && n.tag.indexOf('svalka-')===0){
+          var id=n.tag.slice(7);
+          if(!items.some(function(x){ return x.id===id; })) n.close();
+        }
+      });
+      var chain=Promise.resolve();
+      items.forEach(function(it){
+        chain=chain.then(function(){
+          return self.registration.showNotification('Свалка', {
+            tag:'svalka-'+it.id,
+            body: it.text||'',
+            icon:'./icon-192.png',
+            badge:'./icon-192.png',
+            silent:true,
+            renotify:false,
+            requireInteraction:false,
+            data:{ id:it.id }
+          }).catch(function(){});
+        });
+      });
+      return chain;
+    });
+  })());
+});
+self.addEventListener('notificationclick',function(e){
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window'}).then(function(cl){
+    for(var i=0;i<cl.length;i++){ if(cl[i].url.indexOf('inbox-7r4m2x')>=0) return cl[i].focus(); }
+    return clients.openWindow('./');
+  }));
 });
