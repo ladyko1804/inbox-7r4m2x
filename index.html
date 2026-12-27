@@ -168,7 +168,7 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
 </head>
 <body data-tab="svalka">
 <header class="hero">
-  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v64</span></div>
+  <div class="brand"><img src="icon-192.png?v=7" alt=""><b>Свалка</b><span class="ver">v65</span></div>
   <div style="display:flex;gap:6px">
     <button id="refBtn" class="iconbtn" aria-label="Обновить"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 5 21 11 15 11"></polyline><path d="M19.4 15a8 8 0 1 1-1.9-8.3L21 11"></path></svg></button>
     <button id="hintBtn" class="iconbtn" aria-label="Подсказка"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M8.7 9.2a3.3 3.3 0 1 1 4.7 2.95c-.85.43-1.4 1.05-1.4 2.05"></path><circle cx="12" cy="18.3" r="1.5" fill="currentColor" stroke="none"></circle></svg></button>
@@ -220,7 +220,8 @@ body.wizmode #wizModeBtn{background:var(--add);border-color:#6FAF3E;color:var(--
   </section>
 
   <section id="tab-kogda" class="tab" hidden>
-    <div class="toolrow"><button class="addnew" data-new="kogda">+ добавить</button><button data-dl="kogda">Скачать «Инфо»</button></div>
+    <div class="toolrow"><button class="addnew" data-new="kogda">+ добавить</button><button data-dl="kogda">Скачать справочник</button></div>
+    <input id="infoSearch" class="winput" placeholder="Поиск по справочнику" style="margin:0 0 10px">
     <div id="list-kogda" class="list"></div>
   </section>
 
@@ -524,7 +525,7 @@ function cardHTML(i){
   var h='<div class="card'+(i.money==='yes'?' hasmoney':'')+(inProg?' inprog':'')+'" data-id="'+esc(i.id)+'">';
   h+='<button class="delx" data-del="'+esc(i.id)+'" aria-label="Удалить">✕</button>';
   h+='<div class="ctext" data-edit="'+esc(i.id)+'">'+linkify(esc(i.text))+'</div>';
-  h+='<div class="cmeta">'+metaLine(i)+'</div>';
+  if(i.kind!=='kogda' || i.sphere || i.sub || i.deadline) h+='<div class="cmeta">'+metaLine(i)+'</div>';
   if(i.kind==='proekt'){
     var st=(i.steps||[]), dn=st.filter(function(x){return x.done;}).length;
     h+='<button type="button" class="pbtn" data-proj="'+esc(i.id)+'">Шаги'+(st.length?(' · '+dn+' из '+st.length):'')+'</button>';
@@ -542,9 +543,15 @@ function cardHTML(i){
   return h;
 }
 
+var infoQ='';
 function renderList(kind, elId, emptyText){
   var arr=byKind(kind), el=document.getElementById(elId);
   if(!el) return;
+  if(kind==='kogda' && infoQ){
+    var q=infoQ.toLowerCase();
+    arr=arr.filter(function(i){ return (String(i.text||'')+' '+String(i.sub||'')).toLowerCase().indexOf(q)>=0; });
+    if(!arr.length){ el.innerHTML='<div class="empty">Ничего не нашлось.</div>'; return; }
+  }
   if(!arr.length){ el.innerHTML='<div class="empty">'+emptyText+'</div>'; return; }
   el.innerHTML=arr.map(cardHTML).join('');
 }
@@ -579,7 +586,7 @@ function render(){
   renderList('ideya','list-ideya','Идей пока нет.');
   renderList('mysl','list-mysl','Мыслей пока нет.');
   renderList('proekt','list-proekt','Проектов пока нет.');
-  renderList('kogda','list-kogda','Пока пусто. Сюда — то, что надо помнить: адреса, коды, телефоны.');
+  renderList('kogda','list-kogda','Пока пусто. Сюда — телефоны, адреса, коды и всё, что надо помнить.');
   renderList('wish','list-wish','Пока пусто. Сюда — то, что хочется купить.');
   var n=byKind('svalka').length;
   document.getElementById('svalkaCount').textContent='Не разобрано: '+n;
@@ -1113,6 +1120,7 @@ document.getElementById('addBtn').addEventListener('click', function(){
 });
 document.getElementById('voiceBtn').addEventListener('click', startVoice);
 document.getElementById('copyDofa').addEventListener('click', copyDofa);
+document.getElementById('infoSearch').addEventListener('input', function(){ infoQ=this.value||''; render(); });
 /* принудительное обновление: сброс кэшей + перезагрузка */
 async function hardReload(){
   try{ if("serviceWorker" in navigator){ var rs=await navigator.serviceWorker.getRegistrations(); for(var i=0;i<rs.length;i++){ try{ await rs[i].update(); }catch(e){} } } }catch(e){}
